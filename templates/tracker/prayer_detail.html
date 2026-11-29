@@ -1,57 +1,880 @@
-{% extends "base.html" %} 
-{% block style %} 
-<style> 
-.prayer-card { 
-    transition: 0.3s ease; 
-    border-radius: 15px; 
-    } 
-.prayer-card:hover { 
-    transform: translateY(-5px); 
-    box-shadow: 0 8px 20px rgba(0,0,0,0.2); 
-} 
-.ratio img { 
-    width: 100%; 
-    height: 100%; 
-    object-fit: cover; 
-} 
-</style> 
-{% endblock %} 
-{% block content %} 
-<div> 
-    <div class="text-center mb-4"> 
-        <h2 class="fw-bold text-warning"> 
-            {{ prayer.god_name }} 
-        </h2> 
-    </div> 
-    <div class="card shadow-lg border-0 mx-auto" style="max-width:500px;"> 
-        <div class="ratio ratio-1x1"> 
-            <img src="{{ prayer.god_photo_url }}" class="img-fluid object-fit-cover" alt="{{ prayer.god_name }}"> 
-        </div> 
-        <div class="card-body text-center"> <!-- Audio --> 
-            <div id="audioContainer"></div>
-            <p class="fs-5 text-muted" style="white-space: pre-line;"> 
-                {{ prayer.prayer }} 
-            </p> 
-            <a href="{% url 'tracker:prayer' %}" class="btn btn-outline-warning mt-3"> 
-                <i class="bi bi-arrow-left"></i> Back 
-            </a> 
-        </div> 
-    </div> 
-</div> 
+
+{% extends "base.html" %}
+
+{% block style %}
+<style>
+.prayer-page {
+    max-width: 1000px;
+    margin: auto;
+    padding: 15px;
+}
+
+.prayer-title {
+    text-align: center;
+    margin-bottom: 15px;
+    font-weight: 700;
+}
+
+/* Main deity photo */
+.prayer-scene {
+    position: relative;
+    width: 100%;
+    max-width: 850px;
+    margin: auto;
+    overflow: hidden;
+    border-radius: 16px;
+    background: #fff;
+    line-height: 0;
+}
+
+.prayer-god-image {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-height: 80vh;
+    object-fit: contain;
+    background: #fff;
+}
+
+/* Effects layer */
+.prayer-effects {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+    z-index: 3;
+}
+
+/* Offering cards */
+.offering-container {
+    max-width: 850px;
+    margin: 18px auto;
+}
+
+.offering-card {
+    cursor: pointer;
+    user-select: none;
+    text-align: center;
+    padding: 7px 3px;
+    border: 1px solid #e8dfd0;
+    border-radius: 12px;
+    background: #fffaf2;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    height: 100%;
+}
+
+.offering-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 4px 12px rgba(0,0,0,.12);
+}
+
+.offering-card:active {
+    transform: scale(.94);
+}
+
+.offering-graphic {
+    width: 38px;
+    height: 38px;
+    display: block;
+    margin: 0 auto 4px;
+}
+
+.offering-label {
+    font-size: 11px;
+    line-height: 1.2;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+/* Flower effect */
+.flower-petal {
+    position: absolute;
+    top: -40px;
+    width: 14px;
+    height: 14px;
+    background: #ff80ab;
+    border-radius: 70% 20% 70% 20%;
+    opacity: 0;
+    animation: flowerFall 2.6s linear forwards;
+}
+
+.flower-petal:nth-child(even) {
+    background: #ffd54f;
+}
+
+.flower-petal:nth-child(3n) {
+    background: #ff4081;
+}
+
+@keyframes flowerFall {
+    0% {
+        transform: translateY(-20px) rotate(0deg);
+        opacity: 0;
+    }
+    10% { opacity: 1; }
+    100% {
+        transform: translateY(110vh) rotate(720deg);
+        opacity: 0;
+    }
+}
+
+/* Deepam effect */
+.deepam-effect {
+    position: absolute;
+    bottom: 12%;
+    left: 50%;
+    transform: translateX(-50%);
+    opacity: 0;
+}
+
+.deepam-effect.show {
+    animation: deepamShow 2.5s ease forwards;
+}
+
+.deepam-lamp {
+    width: 80px;
+    height: 32px;
+    border-radius: 50% 50% 40% 40%;
+    background: linear-gradient(#ffdf80, #d88720);
+    box-shadow: 0 0 25px 12px rgba(255, 170, 40, .4);
+    position: relative;
+}
+
+.deepam-flame {
+    position: absolute;
+    bottom: 23px;
+    left: 50%;
+    width: 21px;
+    height: 38px;
+    background: radial-gradient(
+        ellipse at 50% 80%,
+        #fff 0%,
+        #ffeb3b 30%,
+        #ff9800 65%,
+        transparent 100%
+    );
+    border-radius: 50% 50% 50% 0;
+    transform: translateX(-50%) rotate(45deg);
+    transform-origin: bottom;
+    animation: flameMove .50s infinite alternate;
+    filter: drop-shadow(0 0 9px #ff9800);
+}
+
+@keyframes flameMove {
+    from { transform: translateX(-50%) rotate(38deg) scale(.95); }
+    to { transform: translateX(-50%) rotate(52deg) scale(1.08); }
+}
+
+@keyframes deepamShow {
+    0% { opacity: 0; transform: translate(-50%, 20px); }
+    15% { opacity: 1; }
+    85% { opacity: 1; }
+    100% { opacity: 0; transform: translate(-50%, 0); }
+}
+
+/* Coconut effect -- positioned at bottom inside image */
+.coconut-effect {
+    position: absolute;
+    bottom: 6%;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 125px;
+    height: 90px;
+    display: none;
+    z-index: 5;
+    pointer-events: none;
+}
+
+.coconut-effect.show {
+    display: block;
+}
+
+/* Coconut shell halves */
+.coconut-half {
+    position: absolute;
+    top: 15px;
+    width: 48px;
+    height: 52px;
+    opacity: 1;
+}
+
+.coconut-left {
+    left: 12px;
+    transform-origin: right center;
+}
+
+.coconut-right {
+    right: 12px;
+    transform-origin: left center;
+}
+
+.coconut-shell {
+    position: absolute;
+    width: 46px;
+    height: 48px;
+    background: linear-gradient(145deg, #8d5a35, #4e2918);
+    border: 3px solid #382015;
+    border-radius: 48% 52% 42% 58%;
+    overflow: hidden;
+}
+
+.coconut-shell-inner {
+    position: absolute;
+    width: 31px;
+    height: 34px;
+    background: #fff1d5;
+    border: 2px solid #e4d1a8;
+    border-radius: 50%;
+    top: 5px;
+    left: 5px;
+}
+
+.coconut-left .coconut-shell {
+    transform: rotate(-25deg);
+}
+
+.coconut-right .coconut-shell {
+    transform: rotate(25deg);
+}
+
+.coconut-effect.split .coconut-left {
+    animation: coconutLeft .75s ease-out forwards;
+}
+
+.coconut-effect.split .coconut-right {
+    animation: coconutRight .75s ease-out forwards;
+}
+
+@keyframes coconutLeft {
+    0% {
+        transform: translate(0, 0) rotate(0);
+        opacity: 1;
+    }
+    25% {
+        transform: translate(-5px, -10px) rotate(-15deg);
+    }
+    100% {
+        transform: translate(-42px, -30px) rotate(-70deg);
+        opacity: 0;
+    }
+}
+
+@keyframes coconutRight {
+    0% {
+        transform: translate(0, 0) rotate(0);
+        opacity: 1;
+    }
+    25% {
+        transform: translate(5px, -10px) rotate(15deg);
+    }
+    100% {
+        transform: translate(42px, -30px) rotate(70deg);
+        opacity: 0;
+    }
+}
+
+/* Coconut impact flash */
+.coconut-impact {
+    position: absolute;
+    left: 50%;
+    top: 42px;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #fff5b0;
+    transform: translate(-50%, -50%) scale(0);
+    opacity: 0;
+}
+
+.coconut-effect.split .coconut-impact {
+    animation: coconutImpact .35s ease-out;
+}
+
+@keyframes coconutImpact {
+    0% {
+        transform: translate(-50%, -50%) scale(0);
+        opacity: 0;
+    }
+    40% {
+        transform: translate(-50%, -50%) scale(2.6);
+        opacity: .9;
+    }
+    100% {
+        transform: translate(-50%, -50%) scale(4);
+        opacity: 0;
+    }
+}
+
+/* Bell effect */
+.bell-effect {
+    position: absolute;
+    top: 3%;
+    right: 3%;
+    left: auto;
+    transform: none;
+    opacity: 0;
+    z-index: 6;
+}
+
+.bell-effect.show {
+    opacity: 1;
+    animation: bellSwing 1.4s ease-in-out;
+}
+
+.bell-graphic {
+    width: 65px;
+    height: 65px;
+    filter: drop-shadow(0 0 8px rgba(255, 215, 0, .5));
+}
+
+@keyframes bellSwing {
+    0%   { transform: rotate(0deg); }
+    15%  { transform: rotate(18deg); }
+    30%  { transform: rotate(-18deg); }
+    45%  { transform: rotate(14deg); }
+    60%  { transform: rotate(-14deg); }
+    75%  { transform: rotate(8deg); }
+    90%  { transform: rotate(-8deg); }
+    100% { transform: rotate(0deg); }
+}
+
+/* Incense smoke */
+.smoke-effect {
+    position: absolute;
+    bottom: 8%;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 100px;
+    height: 300px; /* Increased from 130px */
+    opacity: 0;
+}
+
+.smoke-effect.show {
+    opacity: 1; 
+}
+
+.smoke {
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    width: 20px;
+    height: 20px;
+    background: rgba(235, 235, 235, .7);
+    border-radius: 50%;
+    filter: blur(6px);
+    opacity: 0;
+    animation: smokeRise 3.5s ease-out forwards;
+}
+
+.smoke:nth-child(2) { animation-delay: .2s; left: 43%; }
+.smoke:nth-child(3) { animation-delay: .5s; left: 57%; }
+.smoke:nth-child(4) { animation-delay: .8s; left: 48%; }
+.smoke:nth-child(5) { animation-delay: 1.1s; left: 60%; }
+.smoke:nth-child(6) { animation-delay: 1.4s; left: 40%; }
+
+@keyframes smokeRise {
+    0% {
+        transform: translate(-50%, 0) scale(.5);
+        opacity: 0;
+    }
+
+    20% {
+        opacity: .65;
+    }
+
+    100% {
+        transform: translate(-50%, -300px) scale(3.5);
+        opacity: 0;
+    }
+}
+
+/* Sound button */
+.prayer-audio-button {
+    display: block;
+    margin: 12px auto;
+    border: 1px solid #d5c3a0;
+    background: #fffaf0;
+    border-radius: 30px;
+    padding: 8px 18px;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+.prayer-audio {
+    display: none;
+    width: 100%;
+    max-width: 400px;
+    margin: 10px auto;
+}
+
+.prayer-text {
+    max-width: 850px;
+    margin: 20px auto;
+    padding: 20px;
+    border-radius: 12px;
+    background: #fffdf8;
+    line-height: 1.8;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
+/* Mobile layout: all five offerings remain in ONE row */
+@media (max-width: 576px) {
+    .prayer-page {
+        padding: 8px;
+    }
+
+    .offering-container {
+        margin: 12px auto;
+    }
+
+    .offering-card {
+        padding: 5px 1px;
+        border-radius: 8px;
+    }
+
+    .offering-graphic {
+        width: 28px;
+        height: 28px;
+        margin-bottom: 3px;
+    }
+
+    .offering-label {
+        font-size: 9px;
+    }
+
+    .prayer-scene {
+        border-radius: 10px;
+    }
+
+    .coconut-effect {
+        width: 110px;
+        height: 75px;
+        bottom: 4%;
+    }
+
+    .coconut-half {
+        width: 40px;
+        height: 45px;
+    }
+
+    .coconut-shell {
+        width: 38px;
+        height: 40px;
+    }
+
+    .coconut-shell-inner {
+        width: 25px;
+        height: 27px;
+    }
+
+    .prayer-text {
+        padding: 14px;
+        font-size: 14px;
+    }
+}
+</style>
 {% endblock %}
 
-{% block static %}
-<script>
-    console.info(localStorage.getItem("mutePrayer"))
-    const isMuted = localStorage.getItem("mutePrayer") === "true";
-    const container = document.getElementById("audioContainer");
 
-    if (!isMuted) {
-        container.innerHTML = `
-            <audio autoplay loop controls class="w-100 mb-3">
-                <source src="{{ prayer.god_audio_url }}" type="audio/mpeg">
-            </audio>
-        `;
+{% block content %}
+<div class="prayer-page">
+
+    <h3 class="prayer-title">{{ prayer.god_name }}</h3>
+
+    <!-- Deity photo and effects -->
+    <div class="prayer-scene" id="prayerScene">
+
+        <img
+            src="{{ prayer.god_photo_url }}"
+            alt="{{ prayer.god_name }}"
+            class="prayer-god-image"
+        >
+
+        <div class="prayer-effects" id="prayerEffects">
+
+            <!-- Flower petals -->
+            <div id="flowerEffect"></div>
+
+            <!-- Deeparathanai -->
+            <div class="deepam-effect" id="deepamEffect">
+                <div class="deepam-lamp">
+                    <div class="deepam-flame"></div>
+                </div>
+            </div>
+
+            <!-- Coconut breaking at bottom of photo -->
+            <div class="coconut-effect" id="coconutEffect">
+
+                <div class="coconut-half coconut-left">
+                    <div class="coconut-shell">
+                        <div class="coconut-shell-inner"></div>
+                    </div>
+                </div>
+
+                <div class="coconut-half coconut-right">
+                    <div class="coconut-shell">
+                        <div class="coconut-shell-inner"></div>
+                    </div>
+                </div>
+
+                <div class="coconut-impact"></div>
+            </div>
+
+            <!-- Bell -->
+            <div class="bell-effect" id="bellEffect">
+                <svg class="bell-graphic" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                    <defs>
+                <linearGradient id="bellGold" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stop-color="#fff1a8"/>
+                    <stop offset="45%" stop-color="#e4ae27"/>
+                    <stop offset="100%" stop-color="#9b6710"/>
+                </linearGradient>
+                </defs>
+                <path d="M50 12 C40 12 34 23 34 36 L30 62 Q25 72 20 75 L80 75 Q75 72 70 62 L66 36 C66 23 60 12 50 12Z"
+                fill="url(#bellGold)" stroke="#8a5b0c" stroke-width="3"/>
+                <path d="M35 72 Q50 80 65 72" fill="none" stroke="#8a5b0c" stroke-width="3"/>
+                <circle cx="50" cy="84" r="7" fill="#c28b20" stroke="#8a5b0c" stroke-width="2"/>
+                <path d="M45 12 Q50 2 55 12" fill="#d9a52c" stroke="#8a5b0c" stroke-width="2"/>
+                </svg>
+            </div>
+
+            <!-- Uduvathi smoke -->
+            <div class="smoke-effect" id="smokeEffect">
+                <div class="smoke"></div>
+                <div class="smoke"></div>
+                <div class="smoke"></div>
+                <div class="smoke"></div>
+                <div class="smoke"></div>
+                <div class="smoke"></div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Offering buttons: 5 always in one row -->
+    <div class="offering-container">
+        <div class="row row-cols-5 g-2">
+
+            <!-- Flower -->
+            <div class="col">
+                <div class="offering-card" onclick="performOffering('flower')">
+                    <svg class="offering-graphic" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                        <g transform="translate(50 50)">
+                            <ellipse rx="17" ry="35" fill="#ff80ab" transform="rotate(0) translate(0 -20)"/>
+                            <ellipse rx="17" ry="35" fill="#ff4081" transform="rotate(60) translate(0 -20)"/>
+                            <ellipse rx="17" ry="35" fill="#f48fb1" transform="rotate(120) translate(0 -20)"/>
+                            <ellipse rx="17" ry="35" fill="#ff80ab" transform="rotate(180) translate(0 -20)"/>
+                            <ellipse rx="17" ry="35" fill="#ff4081" transform="rotate(240) translate(0 -20)"/>
+                            <ellipse rx="17" ry="35" fill="#f48fb1" transform="rotate(300) translate(0 -20)"/>
+                            <circle r="15" fill="#ffca28"/>
+                            <circle r="8" fill="#ff9800"/>
+                        </g>
+                    </svg>
+                    <div class="offering-label">Flower</div>
+                </div>
+            </div>
+
+            <!-- Deeparathanai -->
+            <div class="col">
+                <div class="offering-card" onclick="performOffering('deepam')">
+                    <svg class="offering-graphic" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                        <ellipse cx="50" cy="72" rx="38" ry="15" fill="#c47b23" stroke="#7a4213" stroke-width="3"/>
+                        <path d="M15 68 Q50 95 85 68" fill="#d99a39" stroke="#8d5219" stroke-width="3"/>
+                        <path d="M50 55 C25 35 50 10 50 10 C50 10 75 35 50 55Z" fill="#ff9800"/>
+                        <path d="M50 52 C40 35 50 20 50 20 C50 20 60 35 50 52Z" fill="#fff176"/>
+            </svg>
+                    <div class="offering-label">Deepam</div>
+                </div>
+            </div>
+
+            <!-- Coconut -->
+            <div class="col">
+                <div class="offering-card" onclick="performOffering('coconut')">
+                    <svg class="offering-graphic" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M15 52 Q20 15 50 15 Q80 15 85 52 Q82 85 50 88 Q18 85 15 52Z" fill="#86502b" stroke="#482713" stroke-width="4"/>
+                        <path d="M24 50 Q28 25 50 25 Q72 25 76 50 Q74 75 50 78 Q27 75 24 50Z" fill="#fff0d0" stroke="#e4c58d" stroke-width="3"/>
+                        <circle cx="38" cy="42" r="3" fill="#5a351e"/>
+                        <circle cx="50" cy="38" r="3" fill="#5a351e"/>
+                        <circle cx="62" cy="42" r="3" fill="#5a351e"/>
+                    </svg>
+                    <div class="offering-label">Coconut</div>
+                </div>
+            </div>
+
+            <!-- Bell -->
+            <div class="col">
+                <div class="offering-card" onclick="performOffering('bell')">
+                    <svg class="offering-graphic" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M50 15 Q30 15 30 42 L25 68 Q20 75 15 78 L85 78 Q80 75 75 68 L70 42 Q70 15 50 15Z"
+                            fill="#e7b832" stroke="#93640e" stroke-width="4"/>
+                        <path d="M32 72 Q50 80 68 72" fill="none" stroke="#93640e" stroke-width="3"/>
+                        <circle cx="50" cy="87" r="8" fill="#b8871c"/>
+                        <path d="M45 15 Q50 5 55 15" fill="#e7b832" stroke="#93640e" stroke-width="3"/>
+                    </svg>
+                    <div class="offering-label">Bell</div>
+                </div>
+            </div>
+
+            <!-- Uduvathi -->
+            <div class="col">
+                <div class="offering-card" onclick="performOffering('smoke')">
+                    <svg class="offering-graphic" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M45 65 L55 65 L62 95 L38 95Z" fill="#8b542c" stroke="#543018" stroke-width="3"/>
+                        <ellipse cx="50" cy="65" rx="18" ry="7" fill="#b87940" stroke="#543018" stroke-width="3"/>
+                        <path d="M45 60 C25 45 50 40 40 25 C35 15 50 10 50 5" fill="none" stroke="#ddd" stroke-width="7" stroke-linecap="round" opacity=".7"/>
+                        <path d="M58 58 C75 45 50 35 65 22" fill="none" stroke="#ccc" stroke-width="5" stroke-linecap="round" opacity=".6"/>
+            </svg>
+                    <div class="offering-label">Uduvathi</div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Audio -->
+    <button class="prayer-audio-button" id="audioToggle" type="button">
+        🔇 Enable Prayer Audio
+    </button>
+
+    <center>
+        <audio id="prayerAudio" loop preload="none">
+            <source src="{{ prayer.god_audio_url }}" type="audio/mpeg">
+        </audio>
+    </center>
+
+
+    <audio id="bellAudio" preload="auto">
+        <source src="https://cdn.jsdelivr.net/gh/tenctech10c/Audio@main/bell.mp3" type="audio/mpeg">
+    </audio>
+
+    <!-- Prayer text -->
+    {% if prayer.prayer %}
+    <div class="prayer-text">
+        {{ prayer.prayer|safe }}
+    </div>
+    {% endif %}
+
+    <div class="text-center mt-3 mb-4">
+        <a href="{% url 'tracker:prayer' %}" class="btn btn-secondary">
+            ← Back to Prayer
+        </a>
+    </div>
+
+</div>
+
+<script>
+/* ================================
+   EFFECT HELPERS
+================================ */
+
+function clearEffects() {
+    const ids = [
+        "deepamEffect",
+        "coconutEffect",
+        "bellEffect",
+        "smokeEffect"
+    ];
+
+    ids.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) {
+            el.classList.remove("show", "split");
+        }
+    });
+
+    const flower = document.getElementById("flowerEffect");
+    if (flower) flower.innerHTML = "";
+}
+
+
+/* ================================
+   FLOWER OFFERING
+================================ */
+
+function animateFlower() {
+    const container = document.getElementById("flowerEffect");
+    container.innerHTML = "";
+
+    for (let i = 0; i < 35; i++) {
+        const petal = document.createElement("div");
+        petal.className = "flower-petal";
+
+        petal.style.left = Math.random() * 100 + "%";
+        petal.style.animationDelay = (Math.random() * 1.2) + "s";
+        petal.style.animationDuration = (2 + Math.random() * 1.5) + "s";
+
+        const size = 7 + Math.random() * 10;
+        petal.style.width = size + "px";
+        petal.style.height = size + "px";
+
+        container.appendChild(petal);
     }
+}
+
+
+/* ================================
+   DEEPAM OFFERING
+================================ */
+
+function animateDeepam() {
+    const deepam = document.getElementById("deepamEffect");
+
+    deepam.classList.remove("show");
+    void deepam.offsetWidth;
+    deepam.classList.add("show");
+}
+
+
+/* ================================
+   COCONUT BREAKING
+================================ */
+
+function animateCoconut() {
+    const coconut = document.getElementById("coconutEffect");
+
+    if (!coconut) return;
+
+    // Remove previous animation states
+    coconut.classList.remove("show", "split");
+
+    // Reset inline animation state if any
+    const halves = coconut.querySelectorAll(".coconut-half");
+    halves.forEach(half => {
+        half.style.animation = "none";
+    });
+
+    // Force browser reflow to reset animation
+    void coconut.offsetWidth;
+
+    halves.forEach(half => {
+        half.style.animation = "";
+    });
+
+    // Show coconut at bottom INSIDE deity image
+    coconut.classList.add("show");
+
+    // Split the coconut after it appears
+    setTimeout(() => {
+        coconut.classList.add("split");
+    }, 100);
+}
+
+
+/* ================================
+   BELL OFFERING
+================================ */
+
+function animateBell() {
+    const bell = document.getElementById("bellEffect");
+    const audio = document.getElementById("bellAudio");
+
+    bell.classList.remove("show");
+    void bell.offsetWidth;
+    bell.classList.add("show");
+
+    if (audio) {
+        audio.currentTime = 0;
+        audio.play().catch(() => {});
+    }
+}
+
+
+/* ================================
+   UDuvathi / INCENSE
+================================ */
+
+function animateSmoke() {
+    const smoke = document.getElementById("smokeEffect");
+
+    smoke.classList.remove("show");
+
+    // Restart each smoke particle animation
+    smoke.querySelectorAll(".smoke").forEach(particle => {
+        particle.style.animation = "none";
+    });
+
+    void smoke.offsetWidth;
+
+    smoke.querySelectorAll(".smoke").forEach(particle => {
+        particle.style.animation = "";
+    });
+
+    smoke.classList.add("show");
+}
+
+
+/* ================================
+   OFFERING ACTION
+================================ */
+
+function performOffering(type) {
+    clearEffects();
+
+    switch (type) {
+        case "flower":
+            animateFlower();
+            break;
+
+        case "deepam":
+            animateDeepam();
+            break;
+
+        case "coconut":
+            animateCoconut();
+            break;
+
+        case "bell":
+            animateBell();
+            break;
+
+        case "smoke":
+            animateSmoke();
+            break;
+    }
+}
+
+
+/* ================================
+   PRAYER AUDIO / MUTE
+================================ */
+
+document.addEventListener("DOMContentLoaded", function () {
+    const audio = document.getElementById("prayerAudio");
+    const button = document.getElementById("audioToggle");
+
+    const storageKey = "mutePrayer";
+
+    let isMuted = localStorage.getItem(storageKey) !== "false";
+
+    audio.muted = isMuted;
+
+    function updateButton() {
+        button.textContent = isMuted
+            ? "🔇 Enable Prayer Audio"
+            : "🔊 Mute Prayer Audio";
+
+        audio.controls = !isMuted;
+    }
+
+    updateButton();
+
+    button.addEventListener("click", function () {
+        isMuted = !isMuted;
+
+        localStorage.setItem(storageKey, String(isMuted));
+        audio.muted = isMuted;
+
+        if (!isMuted) {
+            audio.play().catch(() => {
+                // Browser may require another user interaction to play audio
+            });
+        } else {
+            audio.pause();
+        }
+
+        updateButton();
+    });
+});
 </script>
 {% endblock %}
