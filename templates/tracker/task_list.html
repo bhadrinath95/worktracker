@@ -471,11 +471,9 @@
 
                                 </h6>
 
-                                <small class="text-muted">
-
-                                    {{ update.task.task_type.name }}
-
-                                </small>
+                                <span class="badge bg-light text-primary border border-primary rounded-1 px-2 py-1">
+                                  {{ update.task.task_type.name }}
+                                </span>
 
                             </div>
 
@@ -492,7 +490,7 @@
 
                         <div class="mt-2">
 
-                            {% if update.name %}<b><u>{{ update.name }}</u></b><br />{% endif %}{{ update.description|markdown }}
+                            {% if update.name %}{{ update.name }}<br />{% endif %}{{ update.description|markdown }}
 
                         </div>
 
