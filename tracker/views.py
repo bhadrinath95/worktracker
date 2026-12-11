@@ -22,6 +22,16 @@ from django.utils.dateparse import parse_date
 from django.http import HttpResponse
 import markdown
 from django.views.decorators.http import require_POST
+import calendar
+from datetime import date
+from collections import Counter
+
+from django.db.models import Q
+from django.contrib import messages
+from django.shortcuts import redirect
+from django.utils import timezone
+from django.views.generic import ListView
+from django.contrib.auth.mixins import LoginRequiredMixin
 
 
 class HomeView(LoginRequiredMixin, View):
@@ -33,11 +43,24 @@ class HomeView(LoginRequiredMixin, View):
 # -------------------------
 
 class TaskListView(LoginRequiredMixin, ListView):
+
     model = Task
     template_name = 'tracker/task_list.html'
     context_object_name = 'tasks'
 
+    # --------------------------------------------------
+    # MAIN TASK QUERYSET
+    # --------------------------------------------------
+
     def get_queryset(self):
+
+        request = self.request
+
+        view_mode = request.GET.get('view', 'public')
+
+        if view_mode not in ['public', 'private']:
+            view_mode = 'public'
+
         queryset = Task.objects.exclude(
             status__in=['Completed', 'Cancelled', 'Hold']
         ).exclude(
@@ -46,69 +69,140 @@ class TaskListView(LoginRequiredMixin, ListView):
             is_template=True
         )
 
-        view_mode = self.request.GET.get('view', 'public')
+        # ----------------------------------------------
+        # PRIVATE ACCESS LOCK
+        # ----------------------------------------------
 
-        # 🔒 Private / Public Logic
         if view_mode == "private":
-            user_profile = getattr(self.request.user, "userprofile", None)
+
+            user_profile = getattr(request.user, "userprofile", None)
 
             if user_profile is None or not user_profile.special_privilege_password:
-                messages.error(self.request, "You do not have access to private tasks.")
+
+                messages.error(
+                    request,
+                    "You do not have access to private tasks."
+                )
+
                 return Task.objects.none()
 
-            if not self.request.session.get("private_access"):
+            if not request.session.get("private_access"):
+
                 raise PermissionError("PRIVATE_ACCESS_REQUIRED")
 
             queryset = queryset.filter(is_private=True)
 
-        elif view_mode == "public":
-            self.request.session['private_access'] = False
+        # ----------------------------------------------
+        # PUBLIC ACCESS
+        # ----------------------------------------------
+
+        else:
+
+            request.session['private_access'] = False
+
             queryset = queryset.filter(is_private=False)
 
-        # 🔍 Search filter
-        search_query = self.request.GET.get('search')
+        # ----------------------------------------------
+        # SEARCH
+        # ----------------------------------------------
+
+        search_query = request.GET.get('search', '').strip()
+
         if search_query:
+
             queryset = queryset.filter(
                 Q(name__icontains=search_query) |
                 Q(updates__description__icontains=search_query)
             ).distinct()
 
-        # 📂 Task type filter
-        task_type_id = self.request.GET.get('task_type')
+        # ----------------------------------------------
+        # TASK TYPE FILTER
+        # ----------------------------------------------
+
+        task_type_id = request.GET.get('task_type')
+
         if task_type_id:
-            queryset = queryset.filter(task_type_id=task_type_id)
+
+            queryset = queryset.filter(
+                task_type_id=task_type_id
+            )
+
+        # ----------------------------------------------
+        # CUSTOM SORTING
+        # ----------------------------------------------
 
         tasks = list(queryset)
 
-        # Remove today's tasks from upcoming
-        tasks = [t for t in tasks if t.days_till_upcoming != 0]
+        # Remove today's tasks from upcoming tasks
 
-        # Custom sorting
+        tasks = [
+            task for task in tasks
+            if task.days_till_upcoming != 0
+        ]
+
         tasks.sort(
             key=lambda t: (
                 t.days_till_upcoming is None,
-                t.days_till_upcoming,
+                t.days_till_upcoming or 0,
                 t.target_date is None,
                 t.target_date,
-                t.name.lower(),
+                t.name.lower()
             )
         )
 
         return tasks
 
+    # --------------------------------------------------
+    # CONTEXT DATA
+    # --------------------------------------------------
+
     def get_context_data(self, **kwargs):
+
         context = super().get_context_data(**kwargs)
 
-        task_type_id = self.request.GET.get('task_type')
-        search_query = self.request.GET.get('search', '')
-        view_mode = self.request.GET.get('view', 'public')
+        request = self.request
+
+        today = timezone.localdate()
+
+        # ----------------------------------------------
+        # BASIC FILTERS
+        # ----------------------------------------------
+
+        view_mode = request.GET.get('view', 'public')
+
+        if view_mode not in ['public', 'private']:
+            view_mode = 'public'
+
+        display_mode = request.GET.get('display', 'list')
+
+        if display_mode not in ['list', 'calendar']:
+            display_mode = 'list'
+
+        task_type_id = request.GET.get('task_type')
+
+        search_query = request.GET.get('search', '').strip()
 
         context['task_types'] = TaskType.objects.all()
-        context['selected_type'] = int(task_type_id) if task_type_id else None
+
+        context['selected_type'] = (
+            int(task_type_id) if task_type_id and task_type_id.isdigit()
+            else None
+        )
+
         context['search_query'] = search_query
         context['view_mode'] = view_mode
+        context['display_mode'] = display_mode
+
+        # ----------------------------------------------
+        # COMMON FILTERS
+        # ----------------------------------------------
 
         common_filters = {}
+
+        if view_mode == 'private':
+            common_filters['is_private'] = True
+        else:
+            common_filters['is_private'] = False
 
         if task_type_id:
             common_filters['task_type_id'] = task_type_id
@@ -116,45 +210,62 @@ class TaskListView(LoginRequiredMixin, ListView):
         if search_query:
             common_filters['name__icontains'] = search_query
 
-        # Handle private/public
-        if view_mode == "private":
-            common_filters['is_private'] = True
+        # ----------------------------------------------
+        # BASE TASK QUERYSET
+        # ----------------------------------------------
 
-        # Base queryset
-        base_queryset = Task.objects.filter(**common_filters) \
-            .exclude(status__in=['Completed', 'Cancelled', 'Hold']) \
-            .exclude(is_bookmark=True) \
-            .exclude(is_template=True) \
-            .order_by('name')
+        base_queryset = Task.objects.filter(
+            **common_filters
+        ).exclude(
+            status__in=['Completed', 'Cancelled', 'Hold']
+        ).exclude(
+            is_bookmark=True
+        ).exclude(
+            is_template=True
+        ).order_by('name')
 
-        # 🟢 Today's Tasks
+        # ----------------------------------------------
+        # TODAY'S TASKS
+        # ----------------------------------------------
+
         today_tasks = [
             task for task in base_queryset
             if task.days_till_upcoming == 0
         ]
+
         context['today_tasks'] = today_tasks
 
-        if view_mode == "public":
-            common_filters['is_private'] = False
+        # ----------------------------------------------
+        # HELD TASKS
+        # ----------------------------------------------
 
-        # 🟡 Held Tasks
         held_tasks = Task.objects.filter(
-            status__in=['Hold'],
+            status='Hold',
             **common_filters
-        ).exclude(is_template=True).order_by('name')
+        ).exclude(
+            is_template=True
+        ).order_by('name')
 
         context['held_tasks'] = held_tasks
 
-        # ⭐ Bookmarked Tasks
+        # ----------------------------------------------
+        # BOOKMARKED TASKS
+        # ----------------------------------------------
+
         bookmarked_tasks = Task.objects.filter(
             is_bookmark=True,
             status__in=['Opened', 'InProgress'],
             **common_filters
-        ).exclude(is_template=True).order_by('name')
+        ).exclude(
+            is_template=True
+        ).order_by('name')
 
         context['bookmarked_tasks'] = bookmarked_tasks
 
-        # 📋 Template Tasks
+        # ----------------------------------------------
+        # TEMPLATE TASKS
+        # ----------------------------------------------
+
         template_tasks = Task.objects.filter(
             is_template=True,
             **common_filters
@@ -162,14 +273,205 @@ class TaskListView(LoginRequiredMixin, ListView):
 
         context['template_tasks'] = template_tasks
 
+        # ----------------------------------------------
+        # CALENDAR MONTH AND YEAR
+        # ----------------------------------------------
+
+        try:
+            selected_month = int(request.GET.get('month', today.month))
+            selected_year = int(request.GET.get('year', today.year))
+
+            if not 1 <= selected_month <= 12:
+                raise ValueError
+
+            if not 1900 <= selected_year <= 2100:
+                raise ValueError
+
+        except (ValueError, TypeError):
+            selected_month = today.month
+            selected_year = today.year
+
+        first_day = date(selected_year, selected_month, 1)
+
+        last_day_number = calendar.monthrange(
+            selected_year,
+            selected_month
+        )[1]
+
+        last_day = date(
+            selected_year,
+            selected_month,
+            last_day_number
+        )
+
+        # ----------------------------------------------
+        # CALENDAR UPDATES
+        # ----------------------------------------------
+
+        update_queryset = Update.objects.filter(
+            date__range=(first_day, last_day),
+            task__is_private=(view_mode == 'private')
+        ).select_related(
+            'task'
+        )
+
+        if task_type_id:
+            update_queryset = update_queryset.filter(
+                task__task_type_id=task_type_id
+            )
+
+        if search_query:
+            update_queryset = update_queryset.filter(
+                Q(task__name__icontains=search_query) |
+                Q(description__icontains=search_query)
+            )
+
+        update_queryset = update_queryset.order_by(
+            'date',
+            'id'
+        )
+
+        # Count updates for each date
+
+        update_counts = Counter(
+            update_queryset.values_list('date', flat=True)
+        )
+
+        # ----------------------------------------------
+        # SELECTED CALENDAR DATE
+        # ----------------------------------------------
+
+        selected_date = None
+
+        date_parameter = request.GET.get('date')
+
+        if date_parameter:
+
+            try:
+                selected_date = date.fromisoformat(date_parameter)
+
+                if (
+                    selected_date.month != selected_month or
+                    selected_date.year != selected_year
+                ):
+                    selected_date = None
+
+            except (ValueError, TypeError):
+                selected_date = None
+
+        if selected_date is None and (
+            selected_month == today.month and
+            selected_year == today.year
+        ):
+            selected_date = today
+
+        # ----------------------------------------------
+        # UPDATES FOR SELECTED DATE
+        # ----------------------------------------------
+
+        selected_updates = []
+
+        if selected_date:
+
+            selected_updates = update_queryset.filter(
+                date=selected_date
+            ).select_related(
+                'task'
+            )
+
+        # ----------------------------------------------
+        # BUILD CALENDAR WEEKS
+        # ----------------------------------------------
+
+        calendar_object = calendar.Calendar(
+            firstweekday=0
+        )
+
+        calendar_weeks = []
+
+        for week in calendar_object.monthdayscalendar(
+            selected_year,
+            selected_month
+        ):
+
+            week_data = []
+
+            for day_number in week:
+
+                if day_number == 0:
+
+                    week_data.append(None)
+
+                else:
+
+                    current_date = date(
+                        selected_year,
+                        selected_month,
+                        day_number
+                    )
+
+                    week_data.append({
+                        'day': day_number,
+                        'date': current_date,
+                        'count': update_counts.get(current_date, 0),
+                        'is_today': current_date == today,
+                        'is_selected': current_date == selected_date,
+                    })
+
+            calendar_weeks.append(week_data)
+
+        # ----------------------------------------------
+        # CALENDAR CONTEXT
+        # ----------------------------------------------
+
+        context['calendar_weeks'] = calendar_weeks
+
+        context['calendar_month'] = calendar.month_name[selected_month]
+
+        context['calendar_month_number'] = selected_month
+
+        context['calendar_year'] = selected_year
+
+        context['calendar_month_value'] = selected_month
+
+        context['calendar_years'] = range(
+            today.year - 5,
+            today.year + 6
+        )
+
+        context['selected_date'] = selected_date
+
+        context['selected_updates'] = selected_updates
+
+        context['calendar_total_updates'] = sum(
+            update_counts.values()
+        )
+
         return context
 
+    # --------------------------------------------------
+    # PRIVATE ACCESS REDIRECT
+    # --------------------------------------------------
+
     def dispatch(self, request, *args, **kwargs):
+
         try:
-            return super().dispatch(request, *args, **kwargs)
+
+            return super().dispatch(
+                request,
+                *args,
+                **kwargs
+            )
+
         except PermissionError as e:
+
             if str(e) == "PRIVATE_ACCESS_REQUIRED":
-                return redirect("private_access", "tracker:task_list")
+
+                return redirect(
+                    "private_access",
+                    "tracker:task_list"
+                )
+
             raise
 
 class TaskFromTemplateCreateView(LoginRequiredMixin, FormView):

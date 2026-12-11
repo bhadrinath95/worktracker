@@ -1,312 +1,1145 @@
 {% extends 'base.html' %}
 {% load static %}
+
 {% block style %}
 <link rel="stylesheet" href="{% static 'css/task_list.css' %}">
+
+<style>
+/* ----------------------------------
+   LIST / CALENDAR TOGGLE
+---------------------------------- */
+
+.view-toggle .btn {
+    min-width: 115px;
+}
+
+/* ----------------------------------
+   CALENDAR
+---------------------------------- */
+
+.task-calendar {
+    background: #ffffff;
+    border: 1px solid #dee2e6;
+    border-radius: 12px;
+    padding: 20px;
+    margin-top: 20px;
+}
+
+.calendar-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 20px;
+}
+
+.calendar-grid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    border-top: 1px solid #dee2e6;
+    border-left: 1px solid #dee2e6;
+}
+
+.calendar-weekday {
+    background: #f1f3f5;
+    text-align: center;
+    font-weight: bold;
+    padding: 12px 4px;
+    border-right: 1px solid #dee2e6;
+    border-bottom: 1px solid #dee2e6;
+}
+
+.calendar-day {
+    min-height: 105px;
+    padding: 8px;
+    border-right: 1px solid #dee2e6;
+    border-bottom: 1px solid #dee2e6;
+    text-decoration: none;
+    color: #212529;
+    position: relative;
+    background: #fff;
+}
+
+.calendar-day:hover {
+    background: #f0f7ff;
+}
+
+.calendar-day.empty {
+    background: #f8f9fa;
+}
+
+.calendar-day.today {
+    background: #e8f4ff;
+}
+
+.calendar-day.selected {
+    background: #dbeafe;
+    outline: 2px solid #0d6efd;
+    outline-offset: -2px;
+}
+
+.calendar-day-number {
+    font-weight: bold;
+    font-size: 16px;
+}
+
+.calendar-update-count {
+    display: inline-block;
+    background: #0d6efd;
+    color: white;
+    font-size: 12px;
+    border-radius: 20px;
+    padding: 3px 8px;
+    margin-top: 8px;
+}
+
+.calendar-today-label {
+    display: block;
+    color: #0d6efd;
+    font-size: 11px;
+    font-weight: bold;
+}
+
+.calendar-update-list {
+    margin-top: 25px;
+}
+
+.calendar-update-item {
+    border: 1px solid #dee2e6;
+    border-radius: 8px;
+    padding: 14px;
+    margin-bottom: 12px;
+    background: #fff;
+}
+
+.calendar-update-item h6 {
+    margin-bottom: 6px;
+}
+
+@media (max-width: 576px) {
+
+    .task-calendar {
+        padding: 8px;
+    }
+
+    .calendar-day {
+        min-height: 70px;
+        padding: 4px;
+    }
+
+    .calendar-day-number {
+        font-size: 13px;
+    }
+
+    .calendar-update-count {
+        font-size: 10px;
+        padding: 2px 5px;
+    }
+
+    .calendar-weekday {
+        font-size: 11px;
+        padding: 8px 2px;
+    }
+}
+</style>
 {% endblock %}
+
+
 {% block content %}
 
-{% if messages %}
-  <div class="container mt-3">
-    {% for message in messages %}
-          <div class="alert
-        {% if message.tags == 'error' %}
-            alert-danger
-        {% else %}
-            alert-{{ message.tags }}
-        {% endif %}
-        alert-dismissible fade show"
-        role="alert">
-        {{ message }}
-        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-      </div>
-    {% endfor %}
-  </div>
-{% endif %}
+<div class="container-fluid">
 
-<h1>Active Tasks</h1>
+    <!-- ----------------------------------
+         MESSAGES
+    ----------------------------------- -->
 
-<div class="row align-items-end mb-3">
+    {% if messages %}
+    <div class="container mt-3">
 
-  <!-- LEFT SIDE (Buttons) -->
-  <div class="col-md-6 mb-2">
-    <div class="d-flex gap-2 flex-wrap">
-      
-      <div class="dropdown">
-        <button class="btn btn-outline-primary dropdown-toggle"
-                type="button"
-                data-bs-toggle="dropdown"
-                aria-expanded="false">
-          ➕ New Task
-        </button>
+        {% for message in messages %}
 
-        <ul class="dropdown-menu">
-          <li>
-            <a class="dropdown-item" href="{% url 'tracker:task_create' %}">
-              📝 Create Task
-            </a>
-          </li>
-          <li>
-            <a class="dropdown-item" href="{% url 'tracker:task_from_template' %}">
-              📋 From Template
-            </a>
-          </li>
-        </ul>
-      </div>
+        <div class="alert
+            {% if message.tags == 'error' %}
+                alert-danger
+            {% else %}
+                alert-{{ message.tags }}
+            {% endif %}
+            alert-dismissible fade show"
+            role="alert">
 
-      <a href="{% url 'tracker:task_history' %}"
-         class="btn btn-outline-secondary">
-         📜 History
-      </a>
+            {{ message }}
 
-      <a href="{% url 'tracker:update_filter' %}" class="btn btn-outline-secondary">
-        🔎 Filter Updates
-      </a>
+            <button type="button"
+                    class="btn-close"
+                    data-bs-dismiss="alert">
+            </button>
 
-      <a href="{% url 'tracker:todo_list' %}" class="btn btn-outline-secondary">
-        📝 ToDo
-      </a>
-
-      <a href="{% url 'tracker:note' %}" class="btn btn-outline-secondary">
-        📋 Note
-      </a>
-
-    </div>
-  </div>
-
-  <!-- RIGHT SIDE (Search + Filter) -->
-  <div class="col-md-6">
-    <form method="get" class="row g-2 align-items-end">
-
-      <div class="col-md-6">
-        <label class="form-label fw-bold">Search</label>
-        <div class="input-group">
-          <input type="text"
-                 name="search"
-                 value="{{ search_query }}"
-                 class="form-control"
-                 placeholder="Search by task or update">
-          <button type="submit" class="btn btn-primary">🔍</button>
         </div>
-      </div>
 
-      <div class="col-md-6">
-        <label class="form-label fw-bold">Filter by Type</label>
-        <select name="task_type"
-                class="form-select"
-                onchange="this.form.submit()">
-          <option value="">All</option>
-          {% for ttype in task_types %}
-            <option value="{{ ttype.id }}"
-              {% if selected_type == ttype.id %}selected{% endif %}>
-              {{ ttype.name }}
-            </option>
-          {% endfor %}
-        </select>
-      </div>
+        {% endfor %}
 
-      <input type="hidden" name="view" value="{{ view_mode }}">
-
-    </form>
-  </div>
-
-</div>
+    </div>
+    {% endif %}
 
 
-<div class="toggle-container mb-3 ms-3">
+    <h1>Active Tasks</h1>
 
-  <a href="{% if view_mode == 'public' %}{% url 'private_access' 'tracker:task_list' %}{% else %}?view=public{% endif %}"
-     class="text-decoration-none d-flex align-items-center">
 
-    <div class="toggle-switch {% if view_mode == 'private' %}active{% endif %}">
-      <div class="toggle-circle"></div>
+    <!-- ----------------------------------
+         TOP TOOLBAR
+    ----------------------------------- -->
+
+    <div class="row align-items-end mb-3">
+
+        <!-- LEFT SIDE BUTTONS -->
+
+        <div class="col-lg-6 mb-2">
+
+            <div class="d-flex gap-2 flex-wrap">
+
+                <!-- NEW TASK -->
+
+                <div class="dropdown">
+
+                    <button class="btn btn-outline-primary dropdown-toggle"
+                            type="button"
+                            data-bs-toggle="dropdown">
+
+                        ➕ New Task
+
+                    </button>
+
+                    <ul class="dropdown-menu">
+
+                        <li>
+                            <a class="dropdown-item"
+                               href="{% url 'tracker:task_create' %}">
+
+                                📝 Create Task
+
+                            </a>
+                        </li>
+
+                        <li>
+                            <a class="dropdown-item"
+                               href="{% url 'tracker:task_from_template' %}">
+
+                                📋 From Template
+
+                            </a>
+                        </li>
+
+                    </ul>
+
+                </div>
+
+
+                <a href="{% url 'tracker:task_history' %}"
+                   class="btn btn-outline-secondary">
+
+                    📜 History
+
+                </a>
+
+
+                <a href="{% url 'tracker:update_filter' %}"
+                   class="btn btn-outline-secondary">
+
+                    🔎 Filter Updates
+
+                </a>
+
+
+                <a href="{% url 'tracker:todo_list' %}"
+                   class="btn btn-outline-secondary">
+
+                    📝 ToDo
+
+                </a>
+
+
+                <a href="{% url 'tracker:note' %}"
+                   class="btn btn-outline-secondary">
+
+                    📋 Note
+
+                </a>
+
+            </div>
+
+        </div>
+
+
+        <!-- RIGHT SIDE SEARCH AND FILTER -->
+
+        <div class="col-lg-6">
+
+            <form method="get" class="row g-2 align-items-end">
+
+                <div class="col-md-6">
+
+                    <label class="form-label fw-bold">
+                        Search
+                    </label>
+
+                    <div class="input-group">
+
+                        <input type="text"
+                               name="search"
+                               value="{{ search_query }}"
+                               class="form-control"
+                               placeholder="Search by task or update">
+
+                        <button type="submit"
+                                class="btn btn-primary">
+
+                            🔍
+
+                        </button>
+
+                    </div>
+
+                </div>
+
+
+                <div class="col-md-6">
+
+                    <label class="form-label fw-bold">
+                        Filter by Type
+                    </label>
+
+                    <select name="task_type"
+                            class="form-select"
+                            onchange="this.form.submit()">
+
+                        <option value="">
+                            All
+                        </option>
+
+                        {% for ttype in task_types %}
+
+                        <option value="{{ ttype.id }}"
+                            {% if selected_type == ttype.id %}selected{% endif %}>
+
+                            {{ ttype.name }}
+
+                        </option>
+
+                        {% endfor %}
+
+                    </select>
+
+                </div>
+
+
+                <input type="hidden"
+                       name="view"
+                       value="{{ view_mode }}">
+
+                <input type="hidden"
+                       name="display"
+                       value="{{ display_mode }}">
+
+            </form>
+
+        </div>
+
     </div>
 
-    <span class="toggle-label">
-      {% if view_mode == 'private' %}
-        🔒 Private
-      {% else %}
-        🔓 Public
-      {% endif %}
-    </span>
 
-  </a>
+    <!-- ----------------------------------
+         PUBLIC / PRIVATE TOGGLE
+    ----------------------------------- -->
 
-</div>
+    <div class="toggle-container mb-3 ms-3">
+
+        <a href="{% if view_mode == 'public' %}{% url 'private_access' 'tracker:task_list' %}{% else %}?view=public&display={{ display_mode }}{% if selected_type %}&task_type={{ selected_type }}{% endif %}{% if search_query %}&search={{ search_query|urlencode }}{% endif %}{% endif %}"
+           class="text-decoration-none d-flex align-items-center">
+
+            <div class="toggle-switch
+                {% if view_mode == 'private' %}active{% endif %}">
+
+                <div class="toggle-circle"></div>
+
+            </div>
 
 
+            <span class="toggle-label">
 
-{% if today_tasks %}
-  <h3 class="text-success mb-2">Today's Tasks ({{ today_tasks|length }})</h3>
-  <div class="table-responsive mb-4">
-    <table class="table table-bordered table-striped align-middle text-nowrap">
-      <thead class="table-success">
-        <tr>
-          <th>Name</th>
-          <th>Type</th>
-          <th>Status</th>
-          <th>Due</th>
-          <th>Actions</th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for task in today_tasks %}
-          {% if task.is_private and view_mode == "public" %}
-            <tr>
-                <td colspan="5" class="text-center text-muted">
-                    <i class="bi bi-eye-slash-fill"></i> Private Task
-                </td>
-            </tr>
-          {% else %}
-            <tr>
-              <td>{{ task.name }}{% if task.is_important %}<i class="bi bi-star-fill text-warning ms-1"></i>{% endif %}</td>
-              <td>{{ task.task_type.name }}</td>
-              <td>{{ task.status }}</td>
-              <td>{% if task.days_till_upcoming == 0 %}Today{% elif task.days_till_upcoming > 0 %}{{ task.days_till_upcoming }}{% endif %}</td>
-              <td>
-                <a href="{% url 'tracker:update_list' task.id %}" class="btn btn-sm btn-info">View</a>
-                <a href="{% url 'tracker:task_update' task.id %}" class="btn btn-sm btn-warning">Edit</a>
-                <a href="{% url 'tracker:mark_task_complete' task.id %}" class="btn btn-sm btn-success">Complete</a>
-                <form method="post" action="{% url 'tracker:complete_today_task_updates' task.id %}" class="d-inline">
-                    {% csrf_token %}
-                    <button type="submit" class="btn btn-sm btn-secondary">
-                    Complete Today's Update
-                    </button>
-                </form>
-                <a href="{% url 'tracker:mark_task_cancel' task.id %}" class="btn btn-sm btn-danger">Cancel</a>
-              </td>
-            </tr>
-          {% endif %}
-        {% endfor %}
-      </tbody>
-    </table>
-  </div>
-{% endif %}
+                {% if view_mode == 'private' %}
 
-<h3 class="text-primary mb-2">Upcoming Tasks ({{ tasks|length }})</h3>
-<div class="table-responsive">
-  <table class="table table-striped table-bordered align-middle text-nowrap">
-    <thead class="table-primary">
-      <tr>
-        <th>Name</th>
-        <th>Type</th>
-        <th>Status</th>
-        <th>Due</th>
-        <th>Actions</th>
-      </tr>
-    </thead>
-    <tbody>
-      {% for task in tasks %}
-      <tr>
-        <td>{{ task.name }}{% if task.is_important %}<i class="bi bi-star-fill text-warning ms-1"></i>{% endif %}</td>
-        <td>{{ task.task_type.name }}</td>
-        <td>{{ task.status }}</td>
-        <td>{% if task.days_till_upcoming == 0 %}Today{% elif task.days_till_upcoming > 0 %}{{ task.days_till_upcoming }}{% endif %}</td>
-        <td>
-          <a href="{% url 'tracker:update_list' task.id %}" class="btn btn-sm btn-info">View</a>
-          <a href="{% url 'tracker:task_update' task.id %}" class="btn btn-sm btn-warning">Edit</a>
-          <a href="{% url 'tracker:mark_task_complete' task.id %}" class="btn btn-sm btn-success">Complete</a>
-          <a href="{% url 'tracker:mark_task_cancel' task.id %}" class="btn btn-sm btn-danger">Cancel</a>
-        </td>
-      </tr>
-      {% empty %}
-        <tr><td colspan="6" class="text-center text-muted">No tasks found</td></tr>
-      {% endfor %}
-    </tbody>
-  </table>
+                    🔒 Private
 
-  {% if bookmarked_tasks %}
-  <h3 class="text-warning mt-4">Bookmarks ({{ bookmarked_tasks|length }})</h3>
+                {% else %}
 
-  <div class="table-responsive">
-    <table class="table table-bordered table-striped align-middle text-nowrap">
-      <thead class="table-warning">
-        <tr>
-          <th>Name</th>
-          <th>Type</th>
-          <th>Actions</th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for task in bookmarked_tasks %}
-        <tr>
-          <td>{{ task.name }}{% if task.is_important %}<i class="bi bi-star-fill text-warning ms-1"></i>{% endif %}</td>
-          <td>{{ task.task_type.name }}</td>
-          <td>
-            <a href="{% url 'tracker:update_list' task.id %}" class="btn btn-sm btn-info">View</a>
-            <a href="{% url 'tracker:task_update' task.id %}" class="btn btn-sm btn-warning">Edit</a>
-          </td>
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
-  </div>
-  {% endif %}
+                    🔓 Public
 
-  {% if held_tasks %}
-  <h3 class="text-secondary mt-4">Held Tasks ({{ held_tasks|length }})</h3>
+                {% endif %}
 
-  <div class="table-responsive">
-    <table class="table table-bordered table-striped align-middle text-nowrap">
-      <thead class="table-secondary">
-        <tr>
-          <th>Name</th>
-          <th>Type</th>
-          <th>Status</th>
-          <th>Actions</th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for task in held_tasks %}
-        <tr>
-          <td>{{ task.name }}{% if task.is_important %}<i class="bi bi-star-fill text-warning ms-1"></i>{% endif %}</td>
-          <td>{{ task.task_type.name }}</td>
-          <td>On Hold</td>
-          <td>
-            <a href="{% url 'tracker:update_list' task.id %}" class="btn btn-sm btn-info">View</a>
-            <a href="{% url 'tracker:task_update' task.id %}" class="btn btn-sm btn-warning">Edit</a>
+            </span>
 
-            <a href="{% url 'tracker:toggle_hold' task.id %}" class="btn btn-sm btn-primary">
-              Activate
+        </a>
+
+    </div>
+
+
+    <!-- ----------------------------------
+         LIST / CALENDAR VIEW TOGGLE
+    ----------------------------------- -->
+
+    <div class="view-toggle mb-4">
+
+        <div class="btn-group" role="group">
+
+            <a href="?view={{ view_mode }}&display=list{% if selected_type %}&task_type={{ selected_type }}{% endif %}{% if search_query %}&search={{ search_query|urlencode }}{% endif %}"
+               class="btn {% if display_mode == 'list' %}btn-primary{% else %}btn-outline-primary{% endif %}">
+
+                ☰ List View
+
             </a>
 
-            <a href="{% url 'tracker:mark_task_cancel' task.id %}" class="btn btn-sm btn-danger">Cancel</a>
-          </td>
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
-  </div>
-  {% endif %}
 
-  {% if template_tasks %}
-  <h3 class="text-info mt-4">Templates ({{ template_tasks|length }})</h3>
+            <a href="?view={{ view_mode }}&display=calendar&month={{ calendar_month_number }}&year={{ calendar_year }}{% if selected_type %}&task_type={{ selected_type }}{% endif %}{% if search_query %}&search={{ search_query|urlencode }}{% endif %}"
+               class="btn {% if display_mode == 'calendar' %}btn-primary{% else %}btn-outline-primary{% endif %}">
 
-  <div class="table-responsive">
-    <table class="table table-bordered table-striped align-middle text-nowrap">
-      <thead class="table-info">
-        <tr>
-          <th>Name</th>
-          <th>Type</th>
-          <th>Actions</th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for task in template_tasks %}
-        <tr>
-          <td>{{ task.name }}{% if task.is_important %}<i class="bi bi-star-fill text-warning ms-1"></i>{% endif %}</td>
-          <td>{{ task.task_type.name }}</td>
-          <td>
-            <a href="{% url 'tracker:update_list' task.id %}" class="btn btn-sm btn-info">View</a>
-            <a href="{% url 'tracker:task_update' task.id %}" class="btn btn-sm btn-warning">Edit</a>
-            <a href="{% url 'tracker:mark_task_cancel' task.id %}" class="btn btn-sm btn-danger">Cancel</a>
-          </td>
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
-  </div>
-  {% endif %}
+                📅 Calendar View
+
+            </a>
+
+        </div>
+
+    </div>
+
+
+    <!-- ==================================================
+         CALENDAR VIEW
+    =================================================== -->
+
+    {% if display_mode == 'calendar' %}
+
+    <div class="task-calendar">
+
+        <!-- CALENDAR HEADER -->
+
+        <div class="calendar-heading">
+
+            <div>
+
+                <h3 class="mb-1">
+                    📅 {{ calendar_month }} {{ calendar_year }}
+                </h3>
+
+                <small class="text-muted">
+                    {{ calendar_total_updates }} updates this month
+                </small>
+
+            </div>
+
+
+            <!-- MONTH AND YEAR FILTER -->
+
+            <form method="get"
+                  class="d-flex gap-2 flex-wrap">
+
+                <input type="hidden"
+                       name="view"
+                       value="{{ view_mode }}">
+
+                <input type="hidden"
+                       name="display"
+                       value="calendar">
+
+                {% if selected_type %}
+                <input type="hidden"
+                       name="task_type"
+                       value="{{ selected_type }}">
+                {% endif %}
+
+                {% if search_query %}
+                <input type="hidden"
+                       name="search"
+                       value="{{ search_query }}">
+                {% endif %}
+
+
+                <select name="month"
+                        class="form-select">
+
+                    {% for month_number in "123456789101112"|make_list %}
+                    {% endfor %}
+
+                    <option value="1" {% if calendar_month_number == 1 %}selected{% endif %}>January</option>
+                    <option value="2" {% if calendar_month_number == 2 %}selected{% endif %}>February</option>
+                    <option value="3" {% if calendar_month_number == 3 %}selected{% endif %}>March</option>
+                    <option value="4" {% if calendar_month_number == 4 %}selected{% endif %}>April</option>
+                    <option value="5" {% if calendar_month_number == 5 %}selected{% endif %}>May</option>
+                    <option value="6" {% if calendar_month_number == 6 %}selected{% endif %}>June</option>
+                    <option value="7" {% if calendar_month_number == 7 %}selected{% endif %}>July</option>
+                    <option value="8" {% if calendar_month_number == 8 %}selected{% endif %}>August</option>
+                    <option value="9" {% if calendar_month_number == 9 %}selected{% endif %}>September</option>
+                    <option value="10" {% if calendar_month_number == 10 %}selected{% endif %}>October</option>
+                    <option value="11" {% if calendar_month_number == 11 %}selected{% endif %}>November</option>
+                    <option value="12" {% if calendar_month_number == 12 %}selected{% endif %}>December</option>
+
+                </select>
+
+
+                <select name="year"
+                        class="form-select">
+
+                    {% for year in calendar_years %}
+
+                    <option value="{{ year }}"
+                        {% if calendar_year == year %}selected{% endif %}>
+
+                        {{ year }}
+
+                    </option>
+
+                    {% endfor %}
+
+                </select>
+
+
+                <button type="submit"
+                        class="btn btn-primary">
+
+                    Go
+
+                </button>
+
+            </form>
+
+        </div>
+
+
+        <!-- CALENDAR GRID -->
+
+        <div class="calendar-grid">
+
+            <!-- WEEKDAYS -->
+
+            <div class="calendar-weekday">Mon</div>
+            <div class="calendar-weekday">Tue</div>
+            <div class="calendar-weekday">Wed</div>
+            <div class="calendar-weekday">Thu</div>
+            <div class="calendar-weekday">Fri</div>
+            <div class="calendar-weekday">Sat</div>
+            <div class="calendar-weekday">Sun</div>
+
+
+            <!-- CALENDAR DAYS -->
+
+            {% for week in calendar_weeks %}
+
+                {% for day in week %}
+
+                    {% if day %}
+
+                    <a href="?view={{ view_mode }}&display=calendar&month={{ calendar_month_number }}&year={{ calendar_year }}&date={{ day.date|date:'Y-m-d' }}{% if selected_type %}&task_type={{ selected_type }}{% endif %}{% if search_query %}&search={{ search_query|urlencode }}{% endif %}"
+                       class="calendar-day
+                       {% if day.is_today %}today{% endif %}
+                       {% if day.is_selected %}selected{% endif %}">
+
+                        <span class="calendar-day-number">
+                            {{ day.day }}
+                        </span>
+
+                        {% if day.is_today %}
+
+                            <span class="calendar-today-label">
+                                TODAY
+                            </span>
+
+                        {% endif %}
+
+
+                        {% if day.count > 0 %}
+
+                            <span class="calendar-update-count">
+
+                                +{{ day.count }}
+
+                            </span>
+
+                        {% endif %}
+
+                    </a>
+
+                    {% else %}
+
+                    <div class="calendar-day empty"></div>
+
+                    {% endif %}
+
+                {% endfor %}
+
+            {% endfor %}
+
+        </div>
+
+
+        <!-- ----------------------------------
+             SELECTED DATE UPDATES
+        ----------------------------------- -->
+
+        <div class="calendar-update-list">
+
+            {% if selected_date %}
+
+                <h4 class="mb-3">
+
+                    Updates for
+                    {{ selected_date|date:"l, d F Y" }}
+
+                </h4>
+
+
+                {% for update in selected_updates %}
+
+                    <div class="calendar-update-item">
+
+                        <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+
+                            <div>
+
+                                <h6 class="fw-bold">
+
+                                    {{ update.task.name }}
+
+                                </h6>
+
+                                <small class="text-muted">
+
+                                    {{ update.task.task_type.name }}
+
+                                </small>
+
+                            </div>
+
+
+                            <a href="{% url 'tracker:update_list' update.task_id %}"
+                               class="btn btn-sm btn-primary">
+
+                                View Task Updates
+
+                            </a>
+
+                        </div>
+
+
+                        <div class="mt-2">
+
+                            {{ update.description|safe }}
+
+                        </div>
+
+                    </div>
+
+                {% empty %}
+
+                    <div class="alert alert-light border">
+
+                        No updates found for this date.
+
+                    </div>
+
+                {% endfor %}
+
+
+            {% else %}
+
+                <div class="alert alert-light border mt-4">
+
+                    Select a date from the calendar to view its updates.
+
+                </div>
+
+            {% endif %}
+
+        </div>
+
+    </div>
+
+
+    <!-- ==================================================
+         LIST VIEW
+    =================================================== -->
+
+    {% else %}
+
+
+    <!-- ----------------------------------
+         TODAY'S TASKS
+    ----------------------------------- -->
+
+    {% if today_tasks %}
+
+    <h3 class="text-success mb-2">
+
+        Today's Tasks ({{ today_tasks|length }})
+
+    </h3>
+
+
+    <div class="table-responsive mb-4">
+
+        <table class="table table-bordered table-striped align-middle text-nowrap">
+
+            <thead class="table-success">
+
+                <tr>
+                    <th>Name</th>
+                    <th>Type</th>
+                    <th>Status</th>
+                    <th>Due</th>
+                    <th>Actions</th>
+                </tr>
+
+            </thead>
+
+
+            <tbody>
+
+                {% for task in today_tasks %}
+
+                <tr>
+
+                    <td>
+                        {{ task.name }}
+
+                        {% if task.is_important %}
+                        <i class="bi bi-star-fill text-warning ms-1"></i>
+                        {% endif %}
+                    </td>
+
+                    <td>
+                        {{ task.task_type.name }}
+                    </td>
+
+                    <td>
+                        {{ task.status }}
+                    </td>
+
+                    <td>
+                        Today
+                    </td>
+
+                    <td>
+
+                        <a href="{% url 'tracker:update_list' task.id %}"
+                           class="btn btn-sm btn-info">
+                            View
+                        </a>
+
+                        <a href="{% url 'tracker:task_update' task.id %}"
+                           class="btn btn-sm btn-warning">
+                            Edit
+                        </a>
+
+                        <a href="{% url 'tracker:mark_task_complete' task.id %}"
+                           class="btn btn-sm btn-success">
+                            Complete
+                        </a>
+
+                        <form method="post"
+                              action="{% url 'tracker:complete_today_task_updates' task.id %}"
+                              class="d-inline">
+
+                            {% csrf_token %}
+
+                            <button type="submit"
+                                    class="btn btn-sm btn-secondary">
+
+                                Complete Today's Update
+
+                            </button>
+
+                        </form>
+
+                        <a href="{% url 'tracker:mark_task_cancel' task.id %}"
+                           class="btn btn-sm btn-danger">
+                            Cancel
+                        </a>
+
+                    </td>
+
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+    {% endif %}
+
+
+    <!-- ----------------------------------
+         UPCOMING TASKS
+    ----------------------------------- -->
+
+    <h3 class="text-primary mb-2">
+
+        Upcoming Tasks ({{ tasks|length }})
+
+    </h3>
+
+
+    <div class="table-responsive">
+
+        <table class="table table-striped table-bordered align-middle text-nowrap">
+
+            <thead class="table-primary">
+
+                <tr>
+                    <th>Name</th>
+                    <th>Type</th>
+                    <th>Status</th>
+                    <th>Due</th>
+                    <th>Actions</th>
+                </tr>
+
+            </thead>
+
+
+            <tbody>
+
+                {% for task in tasks %}
+
+                <tr>
+
+                    <td>
+
+                        {{ task.name }}
+
+                        {% if task.is_important %}
+                        <i class="bi bi-star-fill text-warning ms-1"></i>
+                        {% endif %}
+
+                    </td>
+
+                    <td>
+                        {{ task.task_type.name }}
+                    </td>
+
+                    <td>
+                        {{ task.status }}
+                    </td>
+
+                    <td>
+
+                        {% if task.days_till_upcoming == 0 %}
+
+                            Today
+
+                        {% elif task.days_till_upcoming > 0 %}
+
+                            {{ task.days_till_upcoming }}
+
+                        {% endif %}
+
+                    </td>
+
+                    <td>
+
+                        <a href="{% url 'tracker:update_list' task.id %}"
+                           class="btn btn-sm btn-info">
+                            View
+                        </a>
+
+                        <a href="{% url 'tracker:task_update' task.id %}"
+                           class="btn btn-sm btn-warning">
+                            Edit
+                        </a>
+
+                        <a href="{% url 'tracker:mark_task_complete' task.id %}"
+                           class="btn btn-sm btn-success">
+                            Complete
+                        </a>
+
+                        <a href="{% url 'tracker:mark_task_cancel' task.id %}"
+                           class="btn btn-sm btn-danger">
+                            Cancel
+                        </a>
+
+                    </td>
+
+                </tr>
+
+
+                {% empty %}
+
+                <tr>
+
+                    <td colspan="5"
+                        class="text-center text-muted">
+
+                        No tasks found.
+
+                    </td>
+
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+
+    <!-- ----------------------------------
+         BOOKMARKED TASKS
+    ----------------------------------- -->
+
+    {% if bookmarked_tasks %}
+
+    <h3 class="text-warning mt-4">
+
+        Bookmarks ({{ bookmarked_tasks|length }})
+
+    </h3>
+
+
+    <div class="table-responsive">
+
+        <table class="table table-bordered table-striped align-middle text-nowrap">
+
+            <thead class="table-warning">
+
+                <tr>
+                    <th>Name</th>
+                    <th>Type</th>
+                    <th>Actions</th>
+                </tr>
+
+            </thead>
+
+
+            <tbody>
+
+                {% for task in bookmarked_tasks %}
+
+                <tr>
+
+                    <td>
+
+                        {{ task.name }}
+
+                        {% if task.is_important %}
+                        <i class="bi bi-star-fill text-warning ms-1"></i>
+                        {% endif %}
+
+                    </td>
+
+                    <td>
+                        {{ task.task_type.name }}
+                    </td>
+
+                    <td>
+
+                        <a href="{% url 'tracker:update_list' task.id %}"
+                           class="btn btn-sm btn-info">
+                            View
+                        </a>
+
+                        <a href="{% url 'tracker:task_update' task.id %}"
+                           class="btn btn-sm btn-warning">
+                            Edit
+                        </a>
+
+                    </td>
+
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+    {% endif %}
+
+
+    <!-- ----------------------------------
+         HELD TASKS
+    ----------------------------------- -->
+
+    {% if held_tasks %}
+
+    <h3 class="text-secondary mt-4">
+
+        Held Tasks ({{ held_tasks|length }})
+
+    </h3>
+
+
+    <div class="table-responsive">
+
+        <table class="table table-bordered table-striped align-middle text-nowrap">
+
+            <thead class="table-secondary">
+
+                <tr>
+                    <th>Name</th>
+                    <th>Type</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+
+            </thead>
+
+
+            <tbody>
+
+                {% for task in held_tasks %}
+
+                <tr>
+
+                    <td>
+
+                        {{ task.name }}
+
+                        {% if task.is_important %}
+                        <i class="bi bi-star-fill text-warning ms-1"></i>
+                        {% endif %}
+
+                    </td>
+
+                    <td>
+                        {{ task.task_type.name }}
+                    </td>
+
+                    <td>
+                        On Hold
+                    </td>
+
+                    <td>
+
+                        <a href="{% url 'tracker:update_list' task.id %}"
+                           class="btn btn-sm btn-info">
+                            View
+                        </a>
+
+                        <a href="{% url 'tracker:task_update' task.id %}"
+                           class="btn btn-sm btn-warning">
+                            Edit
+                        </a>
+
+                        <a href="{% url 'tracker:toggle_hold' task.id %}"
+                           class="btn btn-sm btn-primary">
+                            Activate
+                        </a>
+
+                        <a href="{% url 'tracker:mark_task_cancel' task.id %}"
+                           class="btn btn-sm btn-danger">
+                            Cancel
+                        </a>
+
+                    </td>
+
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+    {% endif %}
+
+
+    <!-- ----------------------------------
+         TEMPLATE TASKS
+    ----------------------------------- -->
+
+    {% if template_tasks %}
+
+    <h3 class="text-info mt-4">
+
+        Templates ({{ template_tasks|length }})
+
+    </h3>
+
+
+    <div class="table-responsive">
+
+        <table class="table table-bordered table-striped align-middle text-nowrap">
+
+            <thead class="table-info">
+
+                <tr>
+                    <th>Name</th>
+                    <th>Type</th>
+                    <th>Actions</th>
+                </tr>
+
+            </thead>
+
+
+            <tbody>
+
+                {% for task in template_tasks %}
+
+                <tr>
+
+                    <td>
+
+                        {{ task.name }}
+
+                        {% if task.is_important %}
+                        <i class="bi bi-star-fill text-warning ms-1"></i>
+                        {% endif %}
+
+                    </td>
+
+                    <td>
+                        {{ task.task_type.name }}
+                    </td>
+
+                    <td>
+
+                        <a href="{% url 'tracker:update_list' task.id %}"
+                           class="btn btn-sm btn-info">
+                            View
+                        </a>
+
+                        <a href="{% url 'tracker:task_update' task.id %}"
+                           class="btn btn-sm btn-warning">
+                            Edit
+                        </a>
+
+                        <a href="{% url 'tracker:mark_task_cancel' task.id %}"
+                           class="btn btn-sm btn-danger">
+                            Cancel
+                        </a>
+
+                    </td>
+
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+    {% endif %}
+
+
+    {% endif %}
 
 </div>
-</div>
+
 {% endblock %}
