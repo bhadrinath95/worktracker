@@ -210,6 +210,33 @@
 
 
     <!-- ----------------------------------
+         LIST / CALENDAR VIEW TOGGLE
+    ----------------------------------- -->
+
+    <div class="view-toggle mb-4">
+
+        <div class="btn-group" role="group">
+
+            <a href="?view={{ view_mode }}&display=list{% if selected_type %}&task_type={{ selected_type }}{% endif %}{% if search_query %}&search={{ search_query|urlencode }}{% endif %}"
+               class="btn {% if display_mode == 'list' %}btn-primary{% else %}btn-outline-primary{% endif %}">
+
+                ☰ List View
+
+            </a>
+
+
+            <a href="?view={{ view_mode }}&display=calendar&month={{ calendar_month_number }}&year={{ calendar_year }}{% if selected_type %}&task_type={{ selected_type }}{% endif %}{% if search_query %}&search={{ search_query|urlencode }}{% endif %}"
+               class="btn {% if display_mode == 'calendar' %}btn-primary{% else %}btn-outline-primary{% endif %}">
+
+                📅 Calendar View
+
+            </a>
+
+        </div>
+
+    </div>
+
+        <!-- ----------------------------------
          PUBLIC / PRIVATE TOGGLE
     ----------------------------------- -->
 
@@ -243,35 +270,6 @@
         </a>
 
     </div>
-
-
-    <!-- ----------------------------------
-         LIST / CALENDAR VIEW TOGGLE
-    ----------------------------------- -->
-
-    <div class="view-toggle mb-4">
-
-        <div class="btn-group" role="group">
-
-            <a href="?view={{ view_mode }}&display=list{% if selected_type %}&task_type={{ selected_type }}{% endif %}{% if search_query %}&search={{ search_query|urlencode }}{% endif %}"
-               class="btn {% if display_mode == 'list' %}btn-primary{% else %}btn-outline-primary{% endif %}">
-
-                ☰ List View
-
-            </a>
-
-
-            <a href="?view={{ view_mode }}&display=calendar&month={{ calendar_month_number }}&year={{ calendar_year }}{% if selected_type %}&task_type={{ selected_type }}{% endif %}{% if search_query %}&search={{ search_query|urlencode }}{% endif %}"
-               class="btn {% if display_mode == 'calendar' %}btn-primary{% else %}btn-outline-primary{% endif %}">
-
-                📅 Calendar View
-
-            </a>
-
-        </div>
-
-    </div>
-
 
     <!-- ==================================================
          CALENDAR VIEW
