@@ -491,7 +491,7 @@
 
                         <div class="mt-2">
 
-                            {{ update.description|safe }}
+                            {% if update.name %}<b><u>{{ update.name }}</u></b><br />{% endif %}{{ update.description|markdown }}
 
                         </div>
 
