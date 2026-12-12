@@ -378,7 +378,7 @@ class TaskListView(LoginRequiredMixin, ListView):
             ).select_related(
                 'task'
             ).order_by(
-                'status',
+                '-status',
                 '-date'
             )
 
