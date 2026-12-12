@@ -466,7 +466,9 @@
                                 <h6 class="fw-bold">
 
                                     {{ update.task.name }}
-
+                                    {% if update.task.is_important %}
+                                      <i class="bi bi-star-fill text-warning ms-1"></i>
+                                    {% endif %}
                                 </h6>
 
                                 <span class="badge bg-light text-primary border border-primary rounded-1 px-2 py-1">
