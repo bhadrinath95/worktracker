@@ -32,7 +32,7 @@ class PrivateDecisionTreeMixin:
                 request,
                 "You do not have access to Decision Trees."
             )
-            return redirect("home")
+            return redirect("tracker:home")
 
         if not request.session.get("private_access"):
             return redirect(
