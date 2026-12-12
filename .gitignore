@@ -1,3 +1,5 @@
 staticfiles/
 *.sqlite3
 *.db
+.vscode/
+pytest.ini
