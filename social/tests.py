@@ -179,7 +179,7 @@ class SocialTests(TestCase):
             'alt="https://github.com/tenctech10c/Social/blob/main/Posts/photo.jpg">',
         )
 
-    def test_video_uses_post_repository_raw_url(self):
+    def test_video_preserves_social_repository_and_post_path(self):
         video_type = FileType.objects.create(
             name='video',
             extensions='.mp4',
@@ -195,7 +195,7 @@ class SocialTests(TestCase):
 
         self.assertContains(
             response,
-            '<source src="https://raw.githubusercontent.com/tenctech10c/Post/main/Post2.mp4" '
+            '<source src="https://raw.githubusercontent.com/tenctech10c/Social/main/Post/Post2.mp4" '
             'type="video/mp4">',
         )
 
