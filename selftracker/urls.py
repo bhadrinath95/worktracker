@@ -25,5 +25,6 @@ urlpatterns = [
     path('music/', include(('music.urls', 'music'), namespace='music')),
     path('chat/', include(('chat.urls', 'chat'), namespace='chat')),
     path('journal/', include(('journal.urls', 'journal'), namespace='journal')),
+    path('social/', include(('social.urls', 'social'), namespace='social')),
     path('', include(('tracker.urls', 'tracker'), namespace='tracker')),
 ]

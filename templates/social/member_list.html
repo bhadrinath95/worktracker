@@ -1,0 +1,42 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load social_extras %}
+
+{% block style %}
+<link rel="stylesheet" href="{% static 'css/social.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <h1>Members</h1>
+  <div class="d-flex gap-2">
+    <a class="btn btn-primary" href="{% url 'social:member_create' %}">Add member</a>
+    <a class="btn btn-outline-secondary" href="{% url 'social:post_list' %}">Back to posts</a>
+  </div>
+</div>
+<div class="row g-3">
+  {% for member in members %}
+    <div class="col-md-6 col-lg-4">
+      <div class="card h-100">
+        {% if member.profile_picture_url %}
+          <div class="social-image-frame social-member-image-frame">
+            <img src="{{ member.profile_picture_url|github_raw_url }}" alt="{{ member.name }}">
+          </div>
+        {% endif %}
+        <div class="card-body">
+          <h2 class="h5">{{ member.name }}</h2>
+          {% if member.personality %}<p>{{ member.personality|linebreaksbr }}</p>{% endif %}
+          {% if member.characteristics %}<p class="small text-muted">{{ member.characteristics|linebreaksbr }}</p>{% endif %}
+          {% if member.full_size_picture_url %}<a class="btn btn-outline-primary mt-2" href="{{ member.full_size_picture_url|github_raw_url }}" target="_blank" rel="noopener noreferrer">Full-size picture</a>{% endif %}
+        </div>
+        <div class="card-footer d-flex gap-2">
+          <a class="btn btn-sm btn-outline-secondary" href="{% url 'social:member_update' member.pk %}">Edit</a>
+          <a class="btn btn-sm btn-outline-danger" href="{% url 'social:member_delete' member.pk %}">Delete</a>
+        </div>
+      </div>
+    </div>
+  {% empty %}
+    <p>No members yet.</p>
+  {% endfor %}
+</div>
+{% endblock %}

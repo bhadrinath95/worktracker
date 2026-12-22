@@ -1,0 +1,59 @@
+from django import forms
+
+from .models import Comment, Like, Member, Post
+
+
+class MemberForm(forms.ModelForm):
+    class Meta:
+        model = Member
+        fields = [
+            'name',
+            'personality',
+            'profile_picture_url',
+            'full_size_picture_url',
+            'characteristics',
+        ]
+        widgets = {
+            'name': forms.TextInput(attrs={'class': 'form-control'}),
+            'personality': forms.Textarea(attrs={'class': 'form-control', 'rows': 3}),
+            'profile_picture_url': forms.URLInput(attrs={'class': 'form-control'}),
+            'full_size_picture_url': forms.URLInput(attrs={'class': 'form-control'}),
+            'characteristics': forms.Textarea(attrs={'class': 'form-control', 'rows': 4}),
+        }
+
+
+class PostForm(forms.ModelForm):
+    class Meta:
+        model = Post
+        fields = ['description', 'member', 'created_at', 'document_url']
+        widgets = {
+            'description': forms.Textarea(attrs={'class': 'form-control', 'rows': 3}),
+            'member': forms.Select(attrs={'class': 'form-select'}),
+            'created_at': forms.DateTimeInput(
+                attrs={'class': 'form-control', 'type': 'datetime-local'},
+                format='%Y-%m-%dT%H:%M',
+            ),
+            'document_url': forms.URLInput(attrs={'class': 'form-control'}),
+        }
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['created_at'].input_formats = ['%Y-%m-%dT%H:%M']
+
+
+class LikeForm(forms.ModelForm):
+    class Meta:
+        model = Like
+        fields = ['member']
+        widgets = {'member': forms.Select(attrs={'class': 'form-select'})}
+
+
+class CommentForm(forms.ModelForm):
+    class Meta:
+        model = Comment
+        fields = ['member', 'description']
+        widgets = {
+            'member': forms.Select(attrs={'class': 'form-select'}),
+            'description': forms.Textarea(
+                attrs={'class': 'form-control', 'rows': 2, 'placeholder': 'Write a comment'}
+            ),
+        }

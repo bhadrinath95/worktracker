@@ -1,0 +1,50 @@
+.social-image-frame {
+  aspect-ratio: 1 / 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background-color: #f8f9fa;
+}
+
+.social-image-frame img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.social-member-image-frame {
+  width: 100%;
+  border-radius: var(--bs-card-inner-border-radius) var(--bs-card-inner-border-radius) 0 0;
+}
+
+.social-post-image-frame {
+  width: 90%;
+  max-width: 600px;
+  border: 1px solid #ccc;
+  border-radius: 10px;
+}
+
+.social-member-avatar {
+  flex: 0 0 48px;
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+  border-radius: 50%;
+}
+
+.social-comment-avatar {
+  flex: 0 0 32px;
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+  border-radius: 50%;
+}
+
+.social-actions-toggle .bi-chevron-down {
+  transition: transform 0.2s ease;
+}
+
+.social-actions-toggle[aria-expanded="true"] .bi-chevron-down {
+  transform: rotate(180deg);
+}

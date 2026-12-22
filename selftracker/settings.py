@@ -47,6 +47,7 @@ INSTALLED_APPS = [
     'music',
     'chat',
     'journal',
+    'social',
 ]
 
 MIDDLEWARE = [
@@ -73,6 +74,9 @@ TEMPLATES = [
                 'django.contrib.messages.context_processors.messages',
                 'tracker.context_processors.active_notifications',
             ],
+            'libraries': {
+                'social_extras': 'social.templatetags.social_extras',
+            },
         },
     },
 ]

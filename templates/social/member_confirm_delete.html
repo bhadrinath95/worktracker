@@ -1,0 +1,11 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<h1>Delete member</h1>
+<p>Deleting {{ object.name }} will also delete their posts, likes, comments, and shares.</p>
+<form method="post">
+  {% csrf_token %}
+  <button class="btn btn-danger" type="submit">Delete</button>
+  <a class="btn btn-secondary" href="{% url 'social:member_list' %}">Cancel</a>
+</form>
+{% endblock %}
