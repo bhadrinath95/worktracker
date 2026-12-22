@@ -31,7 +31,7 @@ class Post(models.Model):
         related_name='posts',
     )
     created_at = models.DateTimeField(default=timezone.now)
-    document_url = models.URLField(max_length=1000)
+    document_url = models.URLField(max_length=1000, blank=True)
     filetype = models.ForeignKey(
         FileType,
         null=True,

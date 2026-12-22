@@ -189,3 +189,29 @@ class SocialTests(TestCase):
 
         self.client.post(reverse('social:post_delete', args=[post.pk]))
         self.assertFalse(Post.objects.filter(pk=post.pk).exists())
+
+    def test_post_document_can_be_empty(self):
+        self.post.document_url = ''
+        self.post.save()
+
+        response = self.client.post(
+            reverse('social:post_create'),
+            {
+                'description': 'Text-only post',
+                'member': self.member.pk,
+                'created_at': '2026-03-11T09:30',
+                'document_url': '',
+            },
+        )
+
+        self.assertRedirects(
+            response,
+            reverse('social:post_list'),
+            fetch_redirect_response=False,
+        )
+        post = Post.objects.get(description='Text-only post')
+        self.assertEqual(post.document_url, '')
+
+        list_response = self.client.get(reverse('social:post_list'))
+        self.assertNotContains(list_response, 'File type not supported for preview.')
+        self.assertNotContains(list_response, 'href=""')
