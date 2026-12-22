@@ -33,7 +33,7 @@ class PostForm(forms.ModelForm):
     member = MemberChoiceField(
         queryset=Member.objects.all(),
         widget=forms.Select(attrs={'class': 'form-select'}),
-    )
+    ) 
 
     class Meta:
         model = Post
