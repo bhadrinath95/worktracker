@@ -3,6 +3,13 @@ from django import forms
 from .models import Comment, Like, Member, Post
 
 
+class MemberChoiceField(forms.ModelChoiceField):
+    def label_from_instance(self, member):
+        if member.personality:
+            return f'{member.name} ({member.personality})'
+        return member.name
+
+
 class MemberForm(forms.ModelForm):
     class Meta:
         model = Member
@@ -23,12 +30,16 @@ class MemberForm(forms.ModelForm):
 
 
 class PostForm(forms.ModelForm):
+    member = MemberChoiceField(
+        queryset=Member.objects.all(),
+        widget=forms.Select(attrs={'class': 'form-select'}),
+    )
+
     class Meta:
         model = Post
         fields = ['description', 'member', 'created_at', 'document_url']
         widgets = {
             'description': forms.Textarea(attrs={'class': 'form-control', 'rows': 3}),
-            'member': forms.Select(attrs={'class': 'form-select'}),
             'created_at': forms.DateTimeInput(
                 attrs={'class': 'form-control', 'type': 'datetime-local'},
                 format='%Y-%m-%dT%H:%M',

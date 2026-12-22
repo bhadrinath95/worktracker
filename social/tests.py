@@ -126,6 +126,17 @@ class SocialTests(TestCase):
             count=2,
         )
 
+    def test_post_form_member_choices_include_personality(self):
+        self.member.personality = 'Thoughtful'
+        self.member.save()
+
+        response = self.client.get(reverse('social:post_create'))
+
+        self.assertContains(
+            response,
+            f'<option value="{self.member.pk}">A Member (Thoughtful)</option>',
+        )
+
     def test_post_github_blob_image_url_renders_as_raw_url(self):
         image_type = FileType.objects.create(
             name='image',
