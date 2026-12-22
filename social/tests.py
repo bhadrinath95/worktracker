@@ -122,7 +122,18 @@ class SocialTests(TestCase):
             response,
             'https://raw.githubusercontent.com/tenctech10c/Social/main/Member/full-size.png',
         )
+        self.assertContains(
+            response,
+            f'data-bs-target="#member-picture-{self.member.pk}"',
+        )
+        self.assertContains(
+            response,
+            f'<img class="img-fluid social-member-full-size-image" '
+            f'src="https://raw.githubusercontent.com/tenctech10c/Social/main/Member/full-size.png" '
+            f'alt="A Member">',
+        )
         self.assertNotContains(response, 'github.com/tenctech10c/Social/blob/')
+        self.assertNotContains(response, 'target="_blank"')
 
     def test_member_personality_is_displayed_next_to_name(self):
         self.member.personality = 'Thoughtful'
