@@ -157,6 +157,26 @@ class SocialTests(TestCase):
             'alt="https://github.com/tenctech10c/Social/blob/main/Posts/photo.jpg">',
         )
 
+    def test_video_uses_post_repository_raw_url(self):
+        video_type = FileType.objects.create(
+            name='video',
+            extensions='.mp4',
+            preview_html='',
+        )
+        self.post.document_url = (
+            'https://github.com/tenctech10c/Social/blob/main/Post/Post2.mp4'
+        )
+        self.post.filetype = video_type
+        self.post.save()
+
+        response = self.client.get(reverse('social:post_list'))
+
+        self.assertContains(
+            response,
+            '<source src="https://raw.githubusercontent.com/tenctech10c/Post/main/Post2.mp4" '
+            'type="video/mp4">',
+        )
+
     def test_comment_shows_member_profile_picture(self):
         self.member.profile_picture_url = (
             'https://github.com/tenctech10c/Social/blob/main/Member/profile.jpg'

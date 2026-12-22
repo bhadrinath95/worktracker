@@ -23,7 +23,17 @@ def github_raw_url(value):
     ):
         return value
 
-    raw_path = '/' + '/'.join(path_parts[1:3] + path_parts[4:])
+    owner, repository = path_parts[1:3]
+    branch_and_path = path_parts[4:]
+    file_parts = branch_and_path[1:]
+
+    if repository.lower() == 'social' and file_parts[0].lower() == 'post':
+        repository = 'Post'
+        file_parts = file_parts[1:]
+
+    raw_path = '/' + '/'.join(
+        [owner, repository, branch_and_path[0], *file_parts]
+    )
     return urlunsplit(
         ('https', 'raw.githubusercontent.com', raw_path, parsed.query, parsed.fragment)
     )
