@@ -114,6 +114,18 @@ class SocialTests(TestCase):
             '<small class="text-muted fst-italic">(Thoughtful)</small>',
         )
 
+    def test_interaction_member_choices_include_personality(self):
+        self.member.personality = 'Thoughtful'
+        self.member.save()
+
+        response = self.client.get(reverse('social:post_list'))
+
+        self.assertContains(
+            response,
+            f'<option value="{self.member.pk}">A Member (Thoughtful)</option>',
+            count=2,
+        )
+
     def test_post_github_blob_image_url_renders_as_raw_url(self):
         image_type = FileType.objects.create(
             name='image',
