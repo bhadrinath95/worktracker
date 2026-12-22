@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 from django.contrib.auth.models import User
 from django.test import TestCase
 from django.urls import reverse
@@ -29,6 +31,26 @@ class SocialTests(TestCase):
         )
         self.assertEqual(post.filetype, image_type)
         self.assertEqual(post.preview_kind, 'image')
+
+    def test_post_list_orders_newest_created_first(self):
+        now = timezone.now()
+        older_post = Post.objects.create(
+            member=self.member,
+            created_at=now - timedelta(days=1),
+            document_url='',
+        )
+        newer_post = Post.objects.create(
+            member=self.member,
+            created_at=now + timedelta(days=1),
+            document_url='',
+        )
+
+        response = self.client.get(reverse('social:post_list'))
+
+        self.assertEqual(
+            list(response.context['posts']),
+            [newer_post, self.post, older_post],
+        )
 
     def test_like_is_attributed_to_selected_member_and_toggles(self):
         response = self.client.post(

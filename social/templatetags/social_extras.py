@@ -25,7 +25,7 @@ def github_raw_url(value):
 
     owner, repository = path_parts[1:3]
     branch_and_path = path_parts[4:]
-    file_parts = branch_and_path[1:]
+    file_parts = branch_and_path[1:] 
 
     if repository.lower() == 'social' and file_parts[0].lower() == 'post':
         repository = 'Post'

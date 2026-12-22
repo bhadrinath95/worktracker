@@ -19,7 +19,7 @@ class PostListView(LoginRequiredMixin, ListView):
         return Post.objects.select_related('member', 'filetype').prefetch_related(
             'likes__member',
             'comments__member',
-        )
+        ).order_by('-created_at', '-pk')
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
