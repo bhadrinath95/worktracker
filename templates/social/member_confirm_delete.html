@@ -2,7 +2,7 @@
 
 {% block content %}
 <h1>Delete member</h1>
-<p>Deleting {{ object.name }} will also delete their posts, likes, comments, and shares.</p>
+<p>Deleting {{ object.name }}{% if object.personality %} <small class="text-muted fst-italic">({{ object.personality }})</small>{% endif %} will also delete their posts, likes, and comments.</p>
 <form method="post">
   {% csrf_token %}
   <button class="btn btn-danger" type="submit">Delete</button>

@@ -24,6 +24,7 @@
         {% endif %}
         <div>
           <strong>{{ post.member.name }}</strong>
+          {% if post.member.personality %}<small class="text-muted fst-italic">({{ post.member.personality }})</small>{% endif %}
           <div class="text-muted small">{{ post.created_at }}</div>
         </div>
       </div>
@@ -83,7 +84,11 @@
       </button>
     </div>
     {% if post.likes.all %}
-      <p class="small">Liked by: {% for like in post.likes.all %}{{ like.member.name }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>
+      <p class="small">Liked by:
+        {% for like in post.likes.all %}
+          {{ like.member.name }}{% if like.member.personality %} <small class="text-muted fst-italic">({{ like.member.personality }})</small>{% endif %}{% if not forloop.last %}, {% endif %}
+        {% endfor %}
+      </p>
     {% endif %}
     <div class="collapse mb-3" id="post-actions-{{ post.pk }}">
       <div class="row g-2 align-items-end mb-3">
@@ -124,7 +129,11 @@
             {% if comment.member.profile_picture_url %}
               <img src="{{ comment.member.profile_picture_url|github_raw_url }}" alt="{{ comment.member.name }}" class="social-comment-avatar">
             {% endif %}
-            <div><strong>{{ comment.member.name }}</strong> <span class="text-muted small">{{ comment.created_at }}</span><br>{{ comment.description|linebreaksbr }}</div>
+            <div>
+              <strong>{{ comment.member.name }}</strong>
+              {% if comment.member.personality %}<small class="text-muted fst-italic">({{ comment.member.personality }})</small>{% endif %}
+              <span class="text-muted small">{{ comment.created_at }}</span><br>{{ comment.description|linebreaksbr }}
+            </div>
           </div>
           <form method="post" action="{% url 'social:comment_delete' comment.pk %}">
             {% csrf_token %}

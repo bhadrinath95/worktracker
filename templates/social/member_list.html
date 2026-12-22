@@ -24,8 +24,10 @@
           </div>
         {% endif %}
         <div class="card-body">
-          <h2 class="h5">{{ member.name }}</h2>
-          {% if member.personality %}<p>{{ member.personality|linebreaksbr }}</p>{% endif %}
+          <h2 class="h5">
+            {{ member.name }}
+            {% if member.personality %}<small class="text-muted fst-italic">({{ member.personality }})</small>{% endif %}
+          </h2>
           {% if member.characteristics %}<p class="small text-muted">{{ member.characteristics|linebreaksbr }}</p>{% endif %}
           {% if member.full_size_picture_url %}<a class="btn btn-outline-primary mt-2" href="{{ member.full_size_picture_url|github_raw_url }}" target="_blank" rel="noopener noreferrer">Full-size picture</a>{% endif %}
         </div>

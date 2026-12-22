@@ -102,6 +102,18 @@ class SocialTests(TestCase):
         )
         self.assertNotContains(response, 'github.com/tenctech10c/Social/blob/')
 
+    def test_member_personality_is_displayed_next_to_name(self):
+        self.member.personality = 'Thoughtful'
+        self.member.save()
+
+        response = self.client.get(reverse('social:member_list'))
+
+        self.assertContains(
+            response,
+            '<h2 class="h5">\n            A Member\n            '
+            '<small class="text-muted fst-italic">(Thoughtful)</small>',
+        )
+
     def test_post_github_blob_image_url_renders_as_raw_url(self):
         image_type = FileType.objects.create(
             name='image',
