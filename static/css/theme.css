@@ -1,0 +1,240 @@
+html[data-bs-theme="dark"] {
+    color-scheme: dark;
+}
+
+html[data-bs-theme="dark"] body {
+    background-color: #121820;
+    color: #e2e8f0;
+}
+
+html[data-bs-theme="dark"] h1,
+html[data-bs-theme="dark"] h2,
+html[data-bs-theme="dark"] h3 {
+    color: #d7e5f5;
+}
+
+.theme-toggle {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    border: 0;
+    background: transparent;
+    font: inherit;
+}
+
+html[data-bs-theme="dark"] .bg-white,
+html[data-bs-theme="dark"] .bg-light {
+    background-color: #202a35 !important;
+}
+
+html[data-bs-theme="dark"] .text-dark {
+    color: #e2e8f0 !important;
+}
+
+html[data-bs-theme="dark"] .border,
+html[data-bs-theme="dark"] .border-top,
+html[data-bs-theme="dark"] .border-bottom,
+html[data-bs-theme="dark"] .border-start,
+html[data-bs-theme="dark"] .border-end {
+    border-color: #3b4652 !important;
+}
+
+html[data-bs-theme="dark"] .home-hero,
+html[data-bs-theme="dark"] .home-card,
+html[data-bs-theme="dark"] .task-calendar,
+html[data-bs-theme="dark"] .calendar-day,
+html[data-bs-theme="dark"] .calendar-update-item,
+html[data-bs-theme="dark"] .journal-form-card,
+html[data-bs-theme="dark"] .journal-empty,
+html[data-bs-theme="dark"] .journal-story-page,
+html[data-bs-theme="dark"] .prayer-block,
+html[data-bs-theme="dark"] .note-editor,
+html[data-bs-theme="dark"] .note-preview,
+html[data-bs-theme="dark"] .handwritten-canvas,
+html[data-bs-theme="dark"] .node {
+    background-color: #202a35;
+    color: #e2e8f0;
+}
+
+html[data-bs-theme="dark"] .home-hero {
+    background: linear-gradient(135deg, #202a35, #1a232d);
+    border-color: #3b4652;
+}
+
+html[data-bs-theme="dark"] .home-card {
+    border-color: #3b4652;
+}
+
+html[data-bs-theme="dark"] .home-card:hover {
+    color: #f1f5f9;
+    border-color: #60748a;
+}
+
+html[data-bs-theme="dark"] .home-hero p,
+html[data-bs-theme="dark"] .home-section-title,
+html[data-bs-theme="dark"] .home-description,
+html[data-bs-theme="dark"] .journal-empty > i,
+html[data-bs-theme="dark"] .empty-state {
+    color: #aab7c5;
+}
+
+html[data-bs-theme="dark"] .home-icon,
+html[data-bs-theme="dark"] .calendar-weekday,
+html[data-bs-theme="dark"] .journal-topic-label,
+html[data-bs-theme="dark"] .drawing-toolbar,
+html[data-bs-theme="dark"] .editor-label,
+html[data-bs-theme="dark"] .preview-label {
+    background-color: #2b3744;
+    color: #dbe5ef;
+}
+
+html[data-bs-theme="dark"] .calendar-day {
+    border-color: #3b4652;
+    color: #e2e8f0;
+}
+
+html[data-bs-theme="dark"] .calendar-day:hover,
+html[data-bs-theme="dark"] .calendar-day.empty {
+    background-color: #293644;
+}
+
+html[data-bs-theme="dark"] .calendar-day.today,
+html[data-bs-theme="dark"] .calendar-day.selected {
+    background-color: #18395b;
+}
+
+html[data-bs-theme="dark"] .chat-container,
+html[data-bs-theme="dark"] .chat-main {
+    background-color: #151d26;
+}
+
+html[data-bs-theme="dark"] .chat-sidebar,
+html[data-bs-theme="dark"] .chat-header,
+html[data-bs-theme="dark"] .chat-input-area,
+html[data-bs-theme="dark"] .chat-input-wrapper,
+html[data-bs-theme="dark"] .ai-message .message-bubble,
+html[data-bs-theme="dark"] .rename-modal {
+    background-color: #202a35;
+    color: #e2e8f0;
+}
+
+html[data-bs-theme="dark"] .sidebar-title,
+html[data-bs-theme="dark"] .chat-title,
+html[data-bs-theme="dark"] .ai-message .message-bubble,
+html[data-bs-theme="dark"] .chat-textarea {
+    color: #e2e8f0;
+}
+
+html[data-bs-theme="dark"] .conversation-item {
+    color: #c2ccd6;
+}
+
+html[data-bs-theme="dark"] .conversation-item:hover,
+html[data-bs-theme="dark"] .conversation-item.active {
+    background-color: #30304a;
+    color: #e2e8f0;
+}
+
+html[data-bs-theme="dark"] .conversation-icon,
+html[data-bs-theme="dark"] .message-avatar,
+html[data-bs-theme="dark"] .luna-avatar,
+html[data-bs-theme="dark"] .luna-message-icon {
+    background-color: #303b49;
+    color: #e2e8f0;
+}
+
+html[data-bs-theme="dark"] .chat-action-btn {
+    background-color: #26323e;
+    border-color: #465361;
+    color: #d5dee7;
+}
+
+html[data-bs-theme="dark"] .chat-action-btn:hover {
+    background-color: #344250;
+    color: #fff;
+}
+
+html[data-bs-theme="dark"] .chat-textarea {
+    background-color: transparent;
+}
+
+html[data-bs-theme="dark"] .chat-textarea::placeholder {
+    color: #9aa8b7;
+}
+
+html[data-bs-theme="dark"] .message-bubble code,
+html[data-bs-theme="dark"] .note-preview code,
+html[data-bs-theme="dark"] .note-preview pre,
+html[data-bs-theme="dark"] .note-preview blockquote,
+html[data-bs-theme="dark"] .note-preview th {
+    background-color: #2b3744;
+    color: #e2e8f0;
+}
+
+html[data-bs-theme="dark"] .rename-label {
+    color: #c8d2dc;
+}
+
+html[data-bs-theme="dark"] .journal-topic-label {
+    color: #c8d2dc;
+}
+
+html[data-bs-theme="dark"] .journal-rendered-content blockquote {
+    color: #c8d2dc;
+}
+
+html[data-bs-theme="dark"] .journal-rendered-content pre {
+    background-color: #202a35;
+}
+
+html[data-bs-theme="dark"] .journal-rendered-content th,
+html[data-bs-theme="dark"] .journal-rendered-content td,
+html[data-bs-theme="dark"] table th,
+html[data-bs-theme="dark"] table td {
+    border-color: #465361 !important;
+}
+
+html[data-bs-theme="dark"] .prayer-block h5 {
+    color: #d7e5f5;
+}
+
+html[data-bs-theme="dark"] .calendar-update-item {
+    border-color: #3b4652;
+}
+
+html[data-bs-theme="dark"] .node-open {
+    background-color: #493c1b;
+    color: #ffe69c;
+}
+
+html[data-bs-theme="dark"] .node-current {
+    background-color: #18395b;
+    color: #cfe2ff;
+}
+
+html[data-bs-theme="dark"] .node-completed {
+    background-color: #193b30;
+    color: #b7e4d0;
+}
+
+html[data-bs-theme="dark"] .node-cancelled {
+    background-color: #48282d;
+    color: #f1bfc5;
+}
+
+html[data-bs-theme="dark"] .select2-container--default .select2-selection--single,
+html[data-bs-theme="dark"] .select2-container--default .select2-selection--multiple,
+html[data-bs-theme="dark"] .select2-dropdown {
+    background-color: #202a35;
+    border-color: #465361;
+    color: #e2e8f0;
+}
+
+html[data-bs-theme="dark"] .select2-container--default .select2-selection--single .select2-selection__rendered,
+html[data-bs-theme="dark"] .select2-container--default .select2-results__option {
+    color: #e2e8f0;
+}
+
+html[data-bs-theme="dark"] .select2-container--default .select2-results__option--highlighted[aria-selected] {
+    background-color: #315a82;
+}
