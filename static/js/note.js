@@ -14,6 +14,7 @@ document.addEventListener("DOMContentLoaded", function () {
     const penSizeValue = document.getElementById("pen-size-value");
     const eraserTool = document.getElementById("eraser-tool");
     const clearCanvas = document.getElementById("clear-canvas");
+    const downloadImage = document.getElementById("download-image");
     let strokes = [];
     let activeStroke = null;
     let selectedPenColor = penColorButtons.length
@@ -226,6 +227,41 @@ document.addEventListener("DOMContentLoaded", function () {
             drawingSavePending = true;
             saveDrawing();
         }
+    });
+    downloadImage.addEventListener("click", function () {
+        const imageCanvas = document.createElement("canvas");
+        imageCanvas.width = canvas.width;
+        imageCanvas.height = canvas.height;
+        const imageContext = imageCanvas.getContext("2d");
+        if (!imageContext) {
+            saveStatus.innerHTML =
+                '<span class="text-danger"><i class="bi bi-exclamation-circle"></i> Could not create image</span>';
+            return;
+        }
+
+        imageContext.fillStyle = "#fff";
+        imageContext.fillRect(0, 0, imageCanvas.width, imageCanvas.height);
+        imageContext.drawImage(canvas, 0, 0);
+        imageCanvas.toBlob(function (imageBlob) {
+            if (!imageBlob) {
+                saveStatus.innerHTML =
+                    '<span class="text-danger"><i class="bi bi-exclamation-circle"></i> Image download failed</span>';
+                return;
+            }
+
+            const imageUrl = URL.createObjectURL(imageBlob);
+            const link = document.createElement("a");
+            link.href = imageUrl;
+            link.download = "handwritten-note.png";
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            window.setTimeout(function () {
+                URL.revokeObjectURL(imageUrl);
+            }, 1000);
+            saveStatus.innerHTML =
+                '<span class="text-success"><i class="bi bi-check-circle"></i> Image downloaded</span>';
+        }, "image/png");
     });
 
     setMode(false);

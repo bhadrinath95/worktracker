@@ -99,6 +99,7 @@ class TrackerViewTests(TestCase):
         self.assertContains(response, 'aria-label="White pen"')
         self.assertContains(response, 'data-color="#008080"')
         self.assertContains(response, 'aria-label="Teal pen"')
+        self.assertContains(response, 'id="download-image"')
 
     def test_save_note_rejects_invalid_drawing_json(self):
         response = self.client.post(reverse("tracker:save_note"), {"drawing": "not-json"})
