@@ -3,6 +3,236 @@ document.addEventListener("DOMContentLoaded", function () {
     const editor = document.getElementById("note-content");
     const preview = document.getElementById("markdown-preview");
     const saveStatus = document.getElementById("save-status");
+    const typedMode = document.getElementById("typed-mode");
+    const handwrittenMode = document.getElementById("handwritten-mode");
+    const typedView = document.getElementById("typed-note-view");
+    const handwrittenView = document.getElementById("handwritten-note-view");
+    const canvas = document.getElementById("handwritten-canvas");
+    const context = canvas.getContext("2d");
+    const penColorButtons = document.querySelectorAll(".pen-color-button");
+    const penSize = document.getElementById("pen-size");
+    const penSizeValue = document.getElementById("pen-size-value");
+    const eraserTool = document.getElementById("eraser-tool");
+    const clearCanvas = document.getElementById("clear-canvas");
+    let strokes = [];
+    let activeStroke = null;
+    let selectedPenColor = "#212529";
+    let erasing = false;
+    let saveTimer;
+    let drawingSavePending = false;
+    let saveInProgress = false;
+    let lastSavedDrawing = canvas.dataset.drawing;
+
+    try {
+        strokes = JSON.parse(lastSavedDrawing || "[]");
+        if (!Array.isArray(strokes)) {
+            strokes = [];
+        }
+    } catch (error) {
+        saveStatus.innerHTML =
+            '<span class="text-danger"><i class="bi bi-exclamation-circle"></i> Could not load drawing</span>';
+    }
+
+    function resizeCanvas() {
+        const bounds = canvas.getBoundingClientRect();
+        if (!bounds.width || !bounds.height) {
+            return;
+        }
+
+        const pixelRatio = window.devicePixelRatio || 1;
+        canvas.width = Math.round(bounds.width * pixelRatio);
+        canvas.height = Math.round(bounds.height * pixelRatio);
+        context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+        redrawCanvas();
+    }
+
+    function drawStroke(stroke) {
+        if (!stroke.points || !stroke.points.length) {
+            return;
+        }
+
+        const width = canvas.clientWidth;
+        const height = canvas.clientHeight;
+        context.save();
+        context.globalCompositeOperation = stroke.erase ? "destination-out" : "source-over";
+        context.strokeStyle = stroke.color;
+        context.fillStyle = stroke.color;
+        context.lineWidth = stroke.size;
+        context.lineCap = "round";
+        context.lineJoin = "round";
+
+        if (stroke.points.length === 1) {
+            context.beginPath();
+            context.arc(
+                stroke.points[0].x * width,
+                stroke.points[0].y * height,
+                stroke.size / 2,
+                0,
+                Math.PI * 2
+            );
+            context.fill();
+        } else {
+            context.beginPath();
+            context.moveTo(stroke.points[0].x * width, stroke.points[0].y * height);
+            stroke.points.slice(1).forEach(function (point) {
+                context.lineTo(point.x * width, point.y * height);
+            });
+            context.stroke();
+        }
+        context.restore();
+    }
+
+    function redrawCanvas() {
+        context.clearRect(0, 0, canvas.clientWidth, canvas.clientHeight);
+        strokes.forEach(drawStroke);
+    }
+
+    function setMode(handwritten) {
+        typedView.hidden = handwritten;
+        handwrittenView.hidden = !handwritten;
+        typedMode.classList.toggle("btn-primary", !handwritten);
+        typedMode.classList.toggle("btn-outline-primary", handwritten);
+        typedMode.setAttribute("aria-pressed", String(!handwritten));
+        handwrittenMode.classList.toggle("btn-primary", handwritten);
+        handwrittenMode.classList.toggle("btn-outline-primary", !handwritten);
+        handwrittenMode.setAttribute("aria-pressed", String(handwritten));
+        if (handwritten) {
+            resizeCanvas();
+        }
+    }
+
+    typedMode.addEventListener("click", function () {
+        setMode(false);
+    });
+    handwrittenMode.addEventListener("click", function () {
+        setMode(true);
+    });
+    window.addEventListener("resize", resizeCanvas);
+    penColorButtons.forEach(function (button) {
+        button.addEventListener("click", function () {
+            selectedPenColor = button.dataset.color;
+            penColorButtons.forEach(function (colorButton) {
+                colorButton.setAttribute(
+                    "aria-pressed",
+                    String(colorButton === button)
+                );
+            });
+        });
+    });
+    penSize.addEventListener("input", function () {
+        penSizeValue.textContent = penSize.value + " px";
+    });
+    eraserTool.addEventListener("click", function () {
+        erasing = !erasing;
+        eraserTool.setAttribute("aria-pressed", String(erasing));
+        eraserTool.classList.toggle("active", erasing);
+    });
+
+    function saveDrawing() {
+        clearTimeout(saveTimer);
+        saveTimer = setTimeout(async function () {
+            const drawing = JSON.stringify(strokes);
+            if (drawing === lastSavedDrawing) {
+                drawingSavePending = false;
+                return;
+            }
+            if (saveInProgress) {
+                return;
+            }
+
+            saveInProgress = true;
+            saveStatus.innerHTML =
+                '<span class="text-warning"><i class="bi bi-cloud-arrow-up"></i> Saving...</span>';
+            const csrfToken = document.querySelector("[name=csrfmiddlewaretoken]").value;
+            const formData = new FormData();
+            formData.append("drawing", drawing);
+            let saved = false;
+            try {
+                const response = await fetch(canvas.dataset.saveUrl, {
+                    method: "POST",
+                    headers: { "X-CSRFToken": csrfToken },
+                    body: formData
+                });
+                if (!response.ok) {
+                    throw new Error("Drawing save failed with status " + response.status);
+                }
+                lastSavedDrawing = drawing;
+                canvas.dataset.drawing = drawing;
+                saved = true;
+                saveStatus.innerHTML =
+                    '<span class="text-success"><i class="bi bi-check-circle"></i> Saved</span>';
+                drawingSavePending = drawing !== JSON.stringify(strokes);
+            } catch (error) {
+                saveStatus.innerHTML =
+                    '<span class="text-danger"><i class="bi bi-exclamation-circle"></i> Save failed</span>';
+                console.error(error);
+            } finally {
+                saveInProgress = false;
+                if (saved && drawingSavePending && lastSavedDrawing !== JSON.stringify(strokes)) {
+                    saveDrawing();
+                }
+            }
+        }, 800);
+    }
+
+    function canvasPoint(event) {
+        const bounds = canvas.getBoundingClientRect();
+        return {
+            x: Math.max(0, Math.min(1, (event.clientX - bounds.left) / bounds.width)),
+            y: Math.max(0, Math.min(1, (event.clientY - bounds.top) / bounds.height))
+        };
+    }
+
+    canvas.addEventListener("pointerdown", function (event) {
+        if (event.button !== 0 && event.pointerType !== "touch") {
+            return;
+        }
+        event.preventDefault();
+        canvas.setPointerCapture(event.pointerId);
+        activeStroke = {
+            color: selectedPenColor,
+            size: Number(penSize.value),
+            erase: erasing,
+            points: [canvasPoint(event)]
+        };
+        drawingSavePending = true;
+        strokes.push(activeStroke);
+        redrawCanvas();
+    });
+
+    canvas.addEventListener("pointermove", function (event) {
+        if (!activeStroke) {
+            return;
+        }
+        activeStroke.points.push(canvasPoint(event));
+        redrawCanvas();
+    });
+
+    function finishStroke() {
+        if (activeStroke) {
+            activeStroke = null;
+            saveDrawing();
+        }
+    }
+
+    canvas.addEventListener("pointerup", finishStroke);
+    canvas.addEventListener("pointercancel", finishStroke);
+    clearCanvas.addEventListener("click", function () {
+        if (strokes.length && window.confirm("Clear the entire handwritten note?")) {
+            strokes = [];
+            redrawCanvas();
+            drawingSavePending = true;
+            saveDrawing();
+        }
+    });
+
+    setMode(false);
+    window.addEventListener("beforeunload", function (event) {
+        if (drawingSavePending) {
+            event.preventDefault();
+            event.returnValue = "";
+        }
+    });
 
 
     /*

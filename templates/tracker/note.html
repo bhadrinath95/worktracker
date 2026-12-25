@@ -21,6 +21,16 @@
         </div>
     </div>
 
+    <div class="note-mode-switch btn-group mb-3" role="group" aria-label="Note mode">
+        <button type="button" class="btn btn-primary" id="typed-mode" aria-pressed="true">
+            <i class="bi bi-markdown"></i> Typed
+        </button>
+        <button type="button" class="btn btn-outline-primary" id="handwritten-mode" aria-pressed="false">
+            <i class="bi bi-pen"></i> Handwritten
+        </button>
+    </div>
+
+    <div id="typed-note-view">
 <!-- Editor / Preview -->
 <div class="row g-3">
 
@@ -86,6 +96,48 @@ print('Hello World')
         </div>
     </div>
 </div>
+    </div>
+
+    <section id="handwritten-note-view" hidden>
+        <div class="drawing-toolbar" role="toolbar" aria-label="Handwriting tools">
+            <span class="drawing-tool-label">Pen color</span>
+            <div class="pen-colors" role="group" aria-label="Pen color">
+                <button type="button" class="pen-color-button" data-color="#212529" aria-label="Black pen" title="Black" aria-pressed="true">
+                    <i class="bi bi-circle-fill" style="color: #212529;" aria-hidden="true"></i>
+                </button>
+                <button type="button" class="pen-color-button" data-color="#dc3545" aria-label="Red pen" title="Red" aria-pressed="false">
+                    <i class="bi bi-circle-fill" style="color: #dc3545;" aria-hidden="true"></i>
+                </button>
+                <button type="button" class="pen-color-button" data-color="#0d6efd" aria-label="Blue pen" title="Blue" aria-pressed="false">
+                    <i class="bi bi-circle-fill" style="color: #0d6efd;" aria-hidden="true"></i>
+                </button>
+                <button type="button" class="pen-color-button" data-color="#198754" aria-label="Green pen" title="Green" aria-pressed="false">
+                    <i class="bi bi-circle-fill" style="color: #198754;" aria-hidden="true"></i>
+                </button>
+                <button type="button" class="pen-color-button" data-color="#6f42c1" aria-label="Purple pen" title="Purple" aria-pressed="false">
+                    <i class="bi bi-circle-fill" style="color: #6f42c1;" aria-hidden="true"></i>
+                </button>
+                <button type="button" class="pen-color-button" data-color="#fd7e14" aria-label="Orange pen" title="Orange" aria-pressed="false">
+                    <i class="bi bi-circle-fill" style="color: #fd7e14;" aria-hidden="true"></i>
+                </button>
+            </div>
+            <label for="pen-size">Pen size <span id="pen-size-value">3 px</span></label>
+            <input id="pen-size" type="range" min="1" max="24" value="3" aria-label="Pen size">
+            <button type="button" class="btn btn-sm btn-outline-secondary" id="eraser-tool" aria-pressed="false">
+                <i class="bi bi-eraser"></i> Eraser
+            </button>
+            <button type="button" class="btn btn-sm btn-outline-danger" id="clear-canvas">
+                <i class="bi bi-trash"></i> Clear screen
+            </button>
+        </div>
+        <canvas
+            id="handwritten-canvas"
+            class="handwritten-canvas"
+            data-drawing="{{ note.handwritten_content }}"
+            data-save-url="{% url 'tracker:save_note' %}"
+            aria-label="Handwritten note canvas"
+        ></canvas>
+    </section>
 
 {% endblock %}
 

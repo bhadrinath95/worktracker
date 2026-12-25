@@ -14,6 +14,75 @@
     font-weight: 600;
 }
 
+.drawing-toolbar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 10px 12px;
+    border: 1px solid #dee2e6;
+    border-bottom: 0;
+    border-radius: 8px 8px 0 0;
+    background: #f8f9fa;
+}
+
+.drawing-tool-label,
+.drawing-toolbar label {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.pen-colors {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+}
+
+.pen-color-button {
+    display: grid;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    place-items: center;
+    border: 1px solid transparent;
+    border-radius: 50%;
+    background: transparent;
+}
+
+.pen-color-button i {
+    font-size: 1.1rem;
+}
+
+.pen-color-button:hover {
+    background: #e9ecef;
+}
+
+.pen-color-button[aria-pressed="true"] {
+    border-color: #6c757d;
+    box-shadow: 0 0 0 2px #fff, 0 0 0 3px #6c757d;
+}
+
+#pen-size {
+    width: 130px;
+}
+
+#pen-size-value {
+    font-weight: 400;
+}
+
+.handwritten-canvas {
+    display: block;
+    width: 100%;
+    height: 70vh;
+    min-height: 500px;
+    border: 1px solid #dee2e6;
+    border-radius: 0 0 8px 8px;
+    background: #fff;
+    cursor: crosshair;
+    touch-action: none;
+}
+
 .save-status {
     font-size: 14px;
     min-width: 100px;
@@ -181,7 +250,8 @@
     @media (max-width: 991px) {
 
         .note-editor,
-        .note-preview {
+        .note-preview,
+        .handwritten-canvas {
             height: 50vh;
             min-height: 350px;
         }

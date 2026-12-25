@@ -1,3 +1,5 @@
+import json
+
 from django.shortcuts import render, get_object_or_404, redirect
 from django.utils import timezone
 from django.views import View
@@ -1168,12 +1170,26 @@ def save_note(request):
     if request.method != "POST":
         return HttpResponse(status=405)
 
+    drawing = request.POST.get("drawing")
+    if drawing is not None:
+        if len(drawing) > 2_000_000:
+            return HttpResponse(status=413)
+        try:
+            parsed_drawing = json.loads(drawing)
+        except json.JSONDecodeError:
+            return HttpResponse(status=400)
+        if not isinstance(parsed_drawing, list):
+            return HttpResponse(status=400)
+
     note = Note.objects.first()
 
     if not note:
         note = Note.objects.create()
 
-    note.content = request.POST.get("content", "")
+    if drawing is not None:
+        note.handwritten_content = drawing
+    else:
+        note.content = request.POST.get("content", "")
     note.save()
 
     return HttpResponse(

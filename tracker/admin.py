@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import Task, Update, TaskType, LifePrincipleTopic, LifePrinciple, Document, UpdateTemplate, FileType, Prayer, Notification, Symbol
+from .models import Task, Update, TaskType, LifePrincipleTopic, LifePrinciple, Document, UpdateTemplate, FileType, Prayer, Notification, Symbol, Note
 
 
 class LifePrincipleTopicAdmin(admin.ModelAdmin):
@@ -42,3 +42,4 @@ admin.site.register(UpdateTemplate)
 admin.site.register(Prayer)
 admin.site.register(Notification, NotificationAdmin)
 admin.site.register(Symbol)
+admin.site.register(Note)

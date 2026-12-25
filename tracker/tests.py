@@ -8,6 +8,7 @@ from .models import (
     Document,
     FileType,
     Notification,
+    Note,
     Task,
     TaskType,
     Todo,
@@ -81,6 +82,19 @@ class TrackerViewTests(TestCase):
         self.assertContains(response, "Saved")
         note_response = self.client.get(reverse("tracker:note"))
         self.assertContains(note_response, "Hello")
+
+    def test_save_note_persists_handwritten_drawing_separately(self):
+        drawing = '[{"color":"#dc3545","size":4,"erase":false,"points":[{"x":0.1,"y":0.2}]}]'
+        response = self.client.post(reverse("tracker:save_note"), {"drawing": drawing})
+        note = Note.objects.get()
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(note.handwritten_content, drawing)
+        self.assertEqual(note.content, "")
+
+    def test_save_note_rejects_invalid_drawing_json(self):
+        response = self.client.post(reverse("tracker:save_note"), {"drawing": "not-json"})
+        self.assertEqual(response.status_code, 400)
+        self.assertFalse(Note.objects.exists())
 
     def test_mark_task_complete_updates_status(self):
         task = Task.objects.create(name="Complete me", task_type=self.task_type)

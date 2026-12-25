@@ -272,6 +272,7 @@ class Symbol(models.Model):
 
 class Note(models.Model):
     content = models.TextField(blank=True, default="")
+    handwritten_content = models.TextField(blank=True, default="[]")
     updated_at = models.DateTimeField(auto_now=True)
 
     def __str__(self):
