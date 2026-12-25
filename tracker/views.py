@@ -8,7 +8,7 @@ from django.views.generic import (
 )
 from django.urls import reverse_lazy, reverse
 from django.db.models import F, Q, Case, When, IntegerField
-from .models import Task, Update, TaskType, LifePrinciple, Document, LifePrincipleTopic, Prayer, Todo, Symbol, Note
+from .models import Task, Update, TaskType, LifePrinciple, Document, LifePrincipleTopic, Prayer, Todo, Symbol, Note, PenColor
 from .forms import TaskForm, UpdateForm, DocumentFormSet, TaskFromTemplateForm, MultipleUpdateForm, TodoForm
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
@@ -1161,6 +1161,7 @@ def note_view(request):
         {
             "note": note,
             "rendered_content": rendered_content,
+            "pen_colors": PenColor.objects.filter(is_active=True),
         },
     )
 

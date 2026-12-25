@@ -1,4 +1,5 @@
 from django.db import models
+from django.core.validators import RegexValidator
 from django.utils import timezone
 from datetime import timedelta
 import os
@@ -277,3 +278,19 @@ class Note(models.Model):
 
     def __str__(self):
         return "My Note"
+
+
+class PenColor(models.Model):
+    name = models.CharField(max_length=30, unique=True)
+    hex_code = models.CharField(
+        max_length=7,
+        validators=[RegexValidator(r"^#[0-9A-Fa-f]{6}$", "Enter a valid six-digit hex color.")],
+    )
+    display_order = models.PositiveIntegerField(default=0)
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ["display_order", "name"]
+
+    def __str__(self):
+        return self.name

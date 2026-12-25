@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import Task, Update, TaskType, LifePrincipleTopic, LifePrinciple, Document, UpdateTemplate, FileType, Prayer, Notification, Symbol, Note
+from .models import Task, Update, TaskType, LifePrincipleTopic, LifePrinciple, Document, UpdateTemplate, FileType, Prayer, Notification, Symbol, Note, PenColor
 
 
 class LifePrincipleTopicAdmin(admin.ModelAdmin):
@@ -43,3 +43,10 @@ admin.site.register(Prayer)
 admin.site.register(Notification, NotificationAdmin)
 admin.site.register(Symbol)
 admin.site.register(Note)
+
+
+@admin.register(PenColor)
+class PenColorAdmin(admin.ModelAdmin):
+    list_display = ("name", "hex_code", "display_order", "is_active")
+    list_editable = ("hex_code", "display_order", "is_active")
+    ordering = ("display_order", "name")

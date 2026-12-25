@@ -9,6 +9,7 @@ from .models import (
     FileType,
     Notification,
     Note,
+    PenColor,
     Task,
     TaskType,
     Todo,
@@ -90,6 +91,14 @@ class TrackerViewTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(note.handwritten_content, drawing)
         self.assertEqual(note.content, "")
+
+    def test_handwritten_note_has_white_pen(self):
+        PenColor.objects.create(name="Teal", hex_code="#008080", display_order=10)
+        response = self.client.get(reverse("tracker:note"))
+        self.assertContains(response, 'data-color="#ffffff"')
+        self.assertContains(response, 'aria-label="White pen"')
+        self.assertContains(response, 'data-color="#008080"')
+        self.assertContains(response, 'aria-label="Teal pen"')
 
     def test_save_note_rejects_invalid_drawing_json(self):
         response = self.client.post(reverse("tracker:save_note"), {"drawing": "not-json"})

@@ -16,7 +16,9 @@ document.addEventListener("DOMContentLoaded", function () {
     const clearCanvas = document.getElementById("clear-canvas");
     let strokes = [];
     let activeStroke = null;
-    let selectedPenColor = "#212529";
+    let selectedPenColor = penColorButtons.length
+        ? penColorButtons[0].dataset.color
+        : "#212529";
     let erasing = false;
     let saveTimer;
     let drawingSavePending = false;

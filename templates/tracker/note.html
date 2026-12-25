@@ -102,24 +102,11 @@ print('Hello World')
         <div class="drawing-toolbar" role="toolbar" aria-label="Handwriting tools">
             <span class="drawing-tool-label">Pen color</span>
             <div class="pen-colors" role="group" aria-label="Pen color">
-                <button type="button" class="pen-color-button" data-color="#212529" aria-label="Black pen" title="Black" aria-pressed="true">
-                    <i class="bi bi-circle-fill" style="color: #212529;" aria-hidden="true"></i>
+                {% for pen_color in pen_colors %}
+                <button type="button" class="pen-color-button{% if pen_color.hex_code|lower == '#ffffff' %} pen-color-white{% endif %}" data-color="{{ pen_color.hex_code }}" aria-label="{{ pen_color.name }} pen" title="{{ pen_color.name }}" aria-pressed="{% if forloop.first %}true{% else %}false{% endif %}">
+                    <i class="bi bi-circle-fill" style="color: {{ pen_color.hex_code }};" aria-hidden="true"></i>
                 </button>
-                <button type="button" class="pen-color-button" data-color="#dc3545" aria-label="Red pen" title="Red" aria-pressed="false">
-                    <i class="bi bi-circle-fill" style="color: #dc3545;" aria-hidden="true"></i>
-                </button>
-                <button type="button" class="pen-color-button" data-color="#0d6efd" aria-label="Blue pen" title="Blue" aria-pressed="false">
-                    <i class="bi bi-circle-fill" style="color: #0d6efd;" aria-hidden="true"></i>
-                </button>
-                <button type="button" class="pen-color-button" data-color="#198754" aria-label="Green pen" title="Green" aria-pressed="false">
-                    <i class="bi bi-circle-fill" style="color: #198754;" aria-hidden="true"></i>
-                </button>
-                <button type="button" class="pen-color-button" data-color="#6f42c1" aria-label="Purple pen" title="Purple" aria-pressed="false">
-                    <i class="bi bi-circle-fill" style="color: #6f42c1;" aria-hidden="true"></i>
-                </button>
-                <button type="button" class="pen-color-button" data-color="#fd7e14" aria-label="Orange pen" title="Orange" aria-pressed="false">
-                    <i class="bi bi-circle-fill" style="color: #fd7e14;" aria-hidden="true"></i>
-                </button>
+                {% endfor %}
             </div>
             <label for="pen-size">Pen size <span id="pen-size-value">3 px</span></label>
             <input id="pen-size" type="range" min="1" max="24" value="3" aria-label="Pen size">

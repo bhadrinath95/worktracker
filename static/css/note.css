@@ -54,6 +54,11 @@
     font-size: 1.1rem;
 }
 
+.pen-color-white i {
+    border: 1px solid #adb5bd;
+    border-radius: 50%;
+}
+
 .pen-color-button:hover {
     background: #e9ecef;
 }
