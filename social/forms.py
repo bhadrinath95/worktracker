@@ -1,6 +1,42 @@
 from django import forms
+from django.core.exceptions import ValidationError
 
 from .models import Comment, DocumentDraft, Like, Member, Post
+
+
+MAX_ENCRYPTED_IMAGE_SIZE = 20 * 1024 * 1024
+
+
+def image_content_type(data):
+    if data.startswith(b'\xff\xd8\xff'):
+        return 'image/jpeg'
+    if data.startswith(b'\x89PNG\r\n\x1a\n'):
+        return 'image/png'
+    if data.startswith((b'GIF87a', b'GIF89a')):
+        return 'image/gif'
+    if data.startswith(b'BM'):
+        return 'image/bmp'
+    if len(data) >= 12 and data[:4] == b'RIFF' and data[8:12] == b'WEBP':
+        return 'image/webp'
+    return None
+
+
+class EncryptedImageUploadForm(forms.Form):
+    image = forms.FileField(
+        label='Image',
+        widget=forms.ClearableFileInput(attrs={'class': 'form-control'}),
+        help_text='Choose a JPEG, PNG, GIF, BMP, or WebP image up to 20 MB. It is encrypted in memory and downloaded, not saved here.',
+    )
+
+    def clean_image(self):
+        image = self.cleaned_data['image']
+        if image.size > MAX_ENCRYPTED_IMAGE_SIZE:
+            raise ValidationError('The image must be no larger than 20 MB.')
+        header = image.read(12)
+        image.seek(0)
+        if not image_content_type(header):
+            raise ValidationError('Choose a valid JPEG, PNG, GIF, BMP, or WebP image.')
+        return image
 
 
 class MemberChoiceLabelMixin:

@@ -6,6 +6,8 @@ app_name = 'social'
 
 urlpatterns = [
     path('', views.PostListView.as_view(), name='post_list'),
+    path('images/encrypt/', views.encrypt_image, name='encrypt_image'),
+    path('images/decrypt/', views.decrypt_image, name='decrypt_image'),
     path('posts/create/', views.PostCreateView.as_view(), name='post_create'),
     path('posts/<int:pk>/', views.PostDetailView.as_view(), name='post_detail'),
     path('posts/<int:pk>/edit/', views.PostUpdateView.as_view(), name='post_update'),

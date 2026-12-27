@@ -1,7 +1,12 @@
+from io import BytesIO
 from datetime import timedelta
+from unittest.mock import patch
+from urllib.parse import urlencode
 
+from cryptography.fernet import Fernet
 from django.contrib.auth.models import User
-from django.test import TestCase
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
@@ -18,6 +23,92 @@ class SocialTests(TestCase):
             member=self.member,
             document_url='https://example.com/image.jpg',
         )
+
+    def test_encrypt_page_returns_encrypted_image_without_saving_it(self):
+        key = Fernet.generate_key()
+        image_bytes = b'\x89PNG\r\n\x1a\nimage-data'
+
+        with override_settings(IMAGE_ENCRYPTION_KEY=key.decode('ascii')):
+            response = self.client.post(
+                reverse('social:encrypt_image'),
+                {'image': SimpleUploadedFile('photo', image_bytes)},
+            )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response['Content-Type'], 'application/octet-stream')
+        self.assertIn('photo.png.enc', response['Content-Disposition'])
+        self.assertEqual(Fernet(key).decrypt(response.content), image_bytes)
+        self.assertNotEqual(response.content, image_bytes)
+        self.assertEqual(
+            self.client.get(reverse('social:encrypt_image')).status_code,
+            200,
+        )
+
+    def test_image_encryption_page_rejects_non_image_uploads(self):
+        response = self.client.post(
+            reverse('social:encrypt_image'),
+            {'image': SimpleUploadedFile('notes.txt', b'not an image')},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Choose a valid JPEG, PNG, GIF, BMP, or WebP image.')
+
+    def test_image_encryption_endpoints_require_login(self):
+        self.client.logout()
+
+        for endpoint in ('social:encrypt_image', 'social:decrypt_image'):
+            response = self.client.get(reverse(endpoint))
+            self.assertEqual(response.status_code, 302)
+            self.assertIn('/accounts/login/', response['Location'])
+
+    def test_decrypt_image_is_authenticated_and_only_fetches_github_raw_urls(self):
+        with patch('social.views.build_opener') as opener_builder:
+            response = self.client.get(
+                reverse('social:decrypt_image'),
+                {'url': 'https://127.0.0.1/private.png.enc'},
+            )
+        self.assertEqual(response.status_code, 400)
+        opener_builder.assert_not_called()
+
+        image_bytes = b'\x89PNG\r\n\x1a\nimage-data'
+        key = Fernet.generate_key()
+        encrypted = Fernet(key).encrypt(image_bytes)
+        remote_response = BytesIO(encrypted)
+        remote_response.status = 200
+        remote_response.headers = {}
+
+        with patch('social.views.build_opener') as opener_builder:
+            opener_builder.return_value.open.return_value = remote_response
+            with override_settings(IMAGE_ENCRYPTION_KEY=key.decode('ascii')):
+                response = self.client.get(
+                    reverse('social:decrypt_image'),
+                    {'url': 'https://raw.githubusercontent.com/user/repo/main/photo.png.enc'},
+                )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response['Content-Type'], 'image/png')
+        self.assertEqual(response['Cache-Control'], 'private, no-store')
+        self.assertEqual(response.content, image_bytes)
+        opener_builder.return_value.open.assert_called_once()
+
+    def test_encrypted_image_urls_render_through_authenticated_decrypt_endpoint(self):
+        image_type = FileType.objects.create(
+            name='image',
+            extensions='.jpg,.png',
+            preview_html='',
+        )
+        self.post.document_url = (
+            'https://github.com/user/repo/blob/main/photo.jpg.enc'
+        )
+        self.post.save()
+
+        response = self.client.get(reverse('social:post_list'))
+        raw_url = 'https://raw.githubusercontent.com/user/repo/main/photo.jpg.enc'
+        decrypt_url = f'{reverse("social:decrypt_image")}?{urlencode({"url": raw_url})}'
+
+        self.assertEqual(self.post.preview_kind, 'image')
+        self.assertEqual(self.post.filetype, image_type)
+        self.assertContains(response, f'<img src="{decrypt_url}"')
 
     def test_post_detects_file_type_from_url_path(self):
         image_type = FileType.objects.create(

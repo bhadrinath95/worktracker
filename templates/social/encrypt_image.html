@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<h1>Encrypt image for GitHub</h1>
+<p>Upload an image to download an encrypted copy. The image is processed in memory and is not saved in this project.</p>
+<p>After downloading, upload the file to GitHub and use its URL in your post or member image URL. Keep the <code>.enc</code> ending, for example <code>photo.jpg.enc</code>; the app decrypts it when displaying the image.</p>
+<div class="alert alert-warning">
+  The same encryption key must remain configured on this server. Set <code>IMAGE_ENCRYPTION_KEY</code> in the external config <code>.env</code> file. Generate a key once with
+  <code>python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"</code>
+  and do not share or commit it.
+</div>
+<form method="post" enctype="multipart/form-data" class="mt-3">
+  {% csrf_token %}
+  {% for field in form %}
+    <div class="mb-3">
+      <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+      {{ field }}
+      {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+      {% for error in field.errors %}<div class="text-danger">{{ error }}</div>{% endfor %}
+    </div>
+  {% endfor %}
+  <button class="btn btn-primary" type="submit">Encrypt and download</button>
+  <a class="btn btn-secondary" href="{% url 'social:post_list' %}">Back to posts</a>
+</form>
+{% endblock %}

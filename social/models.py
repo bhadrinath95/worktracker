@@ -77,6 +77,9 @@ class Post(models.Model):
             self.document_url,
         )
         extension = os.path.splitext(urlsplit(self.document_url).path)[1].lower()
+        if extension == '.enc':
+            image_path = os.path.splitext(urlsplit(self.document_url).path)[0]
+            extension = os.path.splitext(image_path)[1].lower()
         self.filetype = Document.detect_file_type(extension)
 
         update_fields = kwargs.get('update_fields')

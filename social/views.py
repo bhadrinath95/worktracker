@@ -1,14 +1,158 @@
+import logging
+import os
+from urllib.error import HTTPError, URLError
+from urllib.parse import urlsplit
+from urllib.request import HTTPRedirectHandler, Request, build_opener
+
+from cryptography.fernet import Fernet, InvalidToken
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
+from django.conf import settings
+from django.core.exceptions import ImproperlyConfigured
 from django.db.models import Q
-from django.shortcuts import get_object_or_404, redirect
+from django.http import HttpResponse, HttpResponseServerError
+from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse_lazy
+from django.utils.http import content_disposition_header
 from django.views.decorators.http import require_POST
 from django.views.generic import CreateView, DeleteView, DetailView, ListView, UpdateView
 
-from .forms import CommentForm, DocumentDraftForm, LikeForm, MemberForm, PostForm
+from .forms import (
+    MAX_ENCRYPTED_IMAGE_SIZE,
+    CommentForm,
+    DocumentDraftForm,
+    EncryptedImageUploadForm,
+    LikeForm,
+    MemberForm,
+    PostForm,
+    image_content_type,
+)
 from .models import Comment, DocumentDraft, Like, Member, Post
+
+
+logger = logging.getLogger(__name__)
+MAX_ENCRYPTED_IMAGE_BYTES = MAX_ENCRYPTED_IMAGE_SIZE * 4 // 3 + 1024
+IMAGE_FILE_EXTENSIONS = {
+    'image/bmp': '.bmp',
+    'image/gif': '.gif',
+    'image/jpeg': '.jpg',
+    'image/png': '.png',
+    'image/webp': '.webp',
+}
+
+
+def _image_cipher():
+    key = getattr(settings, 'IMAGE_ENCRYPTION_KEY', None)
+    if not key:
+        raise ImproperlyConfigured('Set IMAGE_ENCRYPTION_KEY in the external config file.')
+    try:
+        return Fernet(key.encode('ascii') if isinstance(key, str) else key)
+    except (TypeError, ValueError, UnicodeEncodeError) as error:
+        raise ImproperlyConfigured('IMAGE_ENCRYPTION_KEY is not a valid Fernet key.') from error
+
+
+@login_required
+def encrypt_image(request):
+    form = EncryptedImageUploadForm(request.POST or None, request.FILES or None)
+    if request.method == 'POST' and form.is_valid():
+        try:
+            cipher = _image_cipher()
+        except ImproperlyConfigured:
+            logger.exception('Image encryption is unavailable because its key is misconfigured.')
+            return HttpResponseServerError('Image encryption is not configured on this server.')
+
+        image = form.cleaned_data['image']
+        image.seek(0)
+        image_bytes = image.read()
+        encrypted_image = cipher.encrypt(image_bytes)
+        image_extension = IMAGE_FILE_EXTENSIONS.get(
+            image_content_type(image_bytes[:12]),
+        )
+        if image_extension is None:
+            return HttpResponse('The uploaded image format is not supported.', status=415)
+        filename = os.path.splitext(os.path.basename(image.name))[0] or 'image'
+        response = HttpResponse(encrypted_image, content_type='application/octet-stream')
+        response['Content-Disposition'] = content_disposition_header(
+            as_attachment=True,
+            filename=f'{filename}{image_extension}.enc',
+        )
+        response['Cache-Control'] = 'no-store'
+        response['X-Content-Type-Options'] = 'nosniff'
+        return response
+
+    return render(request, 'social/encrypt_image.html', {'form': form})
+
+
+class _DenyRedirects(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, new_url):
+        return None
+
+
+def _fetch_encrypted_image(url):
+    try:
+        parsed = urlsplit(url)
+        port = parsed.port
+    except ValueError:
+        return None, HttpResponse('The encrypted image URL is invalid.', status=400)
+
+    if (
+        parsed.scheme != 'https'
+        or parsed.hostname != 'raw.githubusercontent.com'
+        or port not in (None, 443)
+        or parsed.username
+        or parsed.password
+        or not parsed.path.lower().endswith('.enc')
+    ):
+        return None, HttpResponse(
+            'Only encrypted images on raw.githubusercontent.com are supported.',
+            status=400,
+        )
+
+    opener = build_opener(_DenyRedirects)
+    request = Request(url, headers={'User-Agent': 'BhadriTracker image decryptor'})
+    try:
+        with opener.open(request, timeout=15) as remote_response:
+            if remote_response.status != 200:
+                return None, HttpResponse(
+                    'The encrypted image host returned an error.',
+                    status=502,
+                )
+            content_length = remote_response.headers.get('Content-Length')
+            if content_length and int(content_length) > MAX_ENCRYPTED_IMAGE_BYTES:
+                return None, HttpResponse('The encrypted image is too large.', status=413)
+            encrypted = remote_response.read(MAX_ENCRYPTED_IMAGE_BYTES + 1)
+    except (HTTPError, URLError, TimeoutError, ValueError):
+        logger.exception('Unable to fetch an encrypted image from GitHub.')
+        return None, HttpResponse('The encrypted image could not be fetched.', status=502)
+
+    if len(encrypted) > MAX_ENCRYPTED_IMAGE_BYTES:
+        return None, HttpResponse('The encrypted image is too large.', status=413)
+    return encrypted, None
+
+
+@login_required
+def decrypt_image(request):
+    encrypted, error_response = _fetch_encrypted_image(request.GET.get('url', ''))
+    if error_response is not None:
+        return error_response
+
+    try:
+        plaintext = _image_cipher().decrypt(encrypted)
+    except ImproperlyConfigured:
+        logger.exception('Image decryption is unavailable because its key is misconfigured.')
+        return HttpResponseServerError('Image decryption is not configured on this server.')
+    except InvalidToken:
+        return HttpResponse('The file is not a valid encrypted image.', status=422)
+
+    content_type = image_content_type(plaintext[:12])
+    if content_type is None:
+        return HttpResponse('The decrypted file is not a supported image.', status=422)
+
+    response = HttpResponse(plaintext, content_type=content_type)
+    response['Cache-Control'] = 'private, no-store'
+    response['X-Content-Type-Options'] = 'nosniff'
+    return response
 
 
 class PostListView(LoginRequiredMixin, ListView):

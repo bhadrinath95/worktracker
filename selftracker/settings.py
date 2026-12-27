@@ -199,6 +199,7 @@ GROQ_API_KEY_14 = env.get("GROQ_API_KEY14")
 GROQ_API_KEY_15 = env.get("GROQ_API_KEY15")
 
 GROQ_MODEL = "openai/gpt-oss-20b"
+IMAGE_ENCRYPTION_KEY = env.get("IMAGE_ENCRYPTION_KEY")
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field

@@ -5,3 +5,4 @@ bleach
 python-dotenv 
 groq
 tinycss2
+cryptography
