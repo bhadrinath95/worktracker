@@ -1,0 +1,112 @@
+{% extends 'base.html' %}
+{% load static social_extras %}
+
+{% block style %}
+<link rel="stylesheet" href="{% static 'css/social.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+  <h1>Post details</h1>
+  <div class="d-flex gap-2">
+    <a class="btn btn-outline-secondary" href="{% url 'social:post_update' post.pk %}">Edit</a>
+    <a class="btn btn-outline-danger" href="{% url 'social:post_delete' post.pk %}">Delete</a>
+    <a class="btn btn-outline-secondary" href="{% url 'social:post_list' %}">All posts</a>
+  </div>
+</div>
+
+<article class="card">
+  <div class="card-body">
+    <div class="d-flex align-items-center gap-2 mb-3">
+      {% if post.member.profile_picture_url %}
+        <a class="social-avatar-link" href="{% url 'social:member_profile' post.member.pk %}">
+          <img src="{{ post.member.profile_picture_url|github_raw_url }}" alt="{{ post.member.name }}" class="social-member-avatar">
+        </a>
+      {% endif %}
+      <div>
+        <strong><a class="social-profile-name" href="{% url 'social:member_profile' post.member.pk %}">{{ post.member.name }}</a></strong>
+        {% if post.member.personality %}<small class="text-muted fst-italic">({{ post.member.personality }})</small>{% endif %}
+        <div class="text-muted small">{{ post.created_at }}</div>
+      </div>
+      {% if not post.public_view %}<span class="badge text-bg-warning">Private post</span>{% endif %}
+    </div>
+
+    {% if post.description %}<div class="social-post-description mb-3">{{ post.description }}</div>{% endif %}
+    {% if post.add_signature and post.member.signature_url %}
+      <div class="social-post-signature mb-3">
+        <img src="{{ post.member.signature_url|github_raw_url }}" alt="{{ post.member.name }}'s signature">
+      </div>
+    {% endif %}
+
+    {% with tagged_members=post.tagged_members.all %}
+      {% if tagged_members %}
+        <div class="mb-3">
+          <strong>Tagged people:</strong>
+          {% for member in tagged_members %}
+            {% if not forloop.first %}, {% endif %}
+            <a href="{% url 'social:member_profile' member.pk %}">{{ member.name }}</a>{% if member.personality %} <small class="text-muted fst-italic">({{ member.personality }})</small>{% endif %}
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    {% if post.document_url %}
+      {% with document_url=post.document_url|github_raw_url %}
+        {% if post.preview_kind == 'image' %}
+          <div class="d-flex justify-content-center">
+            <div class="social-image-frame social-post-image-frame">
+              <img src="{{ document_url }}" alt="{{ post.description|default:post.document_url }}">
+              {% with tagged_members=post.tagged_members.all %}
+                {% if tagged_members %}
+                  <div class="social-tagged-members"
+                       aria-label="Tagged members. Drag each profile picture to reposition it."
+                       title="Drag each profile picture to reposition it">
+                    {% for member in tagged_members %}
+                      {% if member.profile_picture_url %}
+                        <a class="social-tagged-member-link"
+                           href="{% url 'social:member_profile' member.pk %}"
+                           aria-label="View {{ member.name }}'s profile"
+                           title="Drag to reposition {{ member.name }}'s profile picture">
+                          <img src="{{ member.profile_picture_url|github_raw_url }}"
+                               alt="{{ member.name }}"
+                               title="{{ member.name }}"
+                               class="social-tagged-member-avatar"
+                               draggable="false">
+                        </a>
+                      {% endif %}
+                    {% endfor %}
+                  </div>
+                {% endif %}
+              {% endwith %}
+            </div>
+          </div>
+        {% elif post.preview_kind == 'audio' %}
+          <div class="d-flex justify-content-center">
+            <audio controls style="width:600px;max-width:90%;">
+              <source src="{{ document_url }}" type="audio/mpeg">
+              Your browser does not support the audio element.
+            </audio>
+          </div>
+        {% elif post.preview_kind == 'video' %}
+          <div class="d-flex justify-content-center">
+            <video width="600" height="400" controls style="max-width:90%;border-radius:10px;border:1px solid #ccc;object-fit:contain;">
+              <source src="{{ document_url }}" type="video/mp4">
+              Your browser does not support video playback.
+            </video>
+          </div>
+        {% elif post.preview_kind == 'pdf' %}
+          <div class="d-flex justify-content-center">
+            <iframe src="https://docs.google.com/gview?url={{ document_url|urlencode }}&amp;embedded=true" title="PDF preview" style="width:100%;height:80vh;" frameborder="0"></iframe>
+          </div>
+        {% else %}
+          <a href="{{ document_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-outline-primary">Download / View</a>
+        {% endif %}
+      {% endwith %}
+    {% endif %}
+  </div>
+</article>
+{% endblock %}
+
+{% block static %}
+<script src="{% static 'js/social_tagged_members.js' %}"></script>
+{% endblock %}

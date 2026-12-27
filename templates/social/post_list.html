@@ -10,6 +10,7 @@
   <h1>Social posts</h1>
   <div class="d-flex gap-2">
     <a class="btn btn-outline-primary" href="{% url 'social:member_list' %}">Members</a>
+    <a class="btn btn-outline-primary" href="{% url 'social:document_draft_list' %}">Saved documents</a>
     <a class="btn btn-primary" href="{% url 'social:post_create' %}">Create post</a>
   </div>
 </div>
@@ -20,10 +21,12 @@
     <div class="d-flex justify-content-between align-items-start gap-3">
       <div class="d-flex align-items-center gap-2">
         {% if post.member.profile_picture_url %}
-          <img src="{{ post.member.profile_picture_url|github_raw_url }}" alt="{{ post.member.name }}" class="social-member-avatar">
+          <a class="social-avatar-link" href="{% url 'social:member_profile' post.member.pk %}">
+            <img src="{{ post.member.profile_picture_url|github_raw_url }}" alt="{{ post.member.name }}" class="social-member-avatar">
+          </a>
         {% endif %}
         <div>
-          <strong>{{ post.member.name }}</strong>
+          <strong><a class="social-profile-name" href="{% url 'social:member_profile' post.member.pk %}">{{ post.member.name }}</a></strong>
           {% if post.member.personality %}<small class="text-muted fst-italic">({{ post.member.personality }})</small>{% endif %}
           <div class="text-muted small">{{ post.created_at }}</div>
         </div>
@@ -31,10 +34,16 @@
       <div class="d-flex gap-2">
         <a class="btn btn-sm btn-outline-secondary" href="{% url 'social:post_update' post.pk %}">Edit</a>
         <a class="btn btn-sm btn-outline-danger" href="{% url 'social:post_delete' post.pk %}">Delete</a>
+        <a class="btn btn-sm btn-outline-primary" href="{% url 'social:post_detail' post.pk %}">View</a>
       </div>
     </div>
 
-    {% if post.description %}<p class="mt-3">{{ post.description|linebreaksbr }}</p>{% endif %}
+    {% if post.description %}
+      <div class="social-post-description mt-3">{{ post.description|linebreaksbr|truncatewords_html:30 }}</div>
+      {% if post.description|wordcount > 30 %}
+        <a href="{% url 'social:post_detail' post.pk %}">Read more</a>
+      {% endif %}
+    {% endif %}
 
     {% if post.document_url %}
       {% with document_url=post.document_url|github_raw_url %}
@@ -42,6 +51,28 @@
           <div class="d-flex justify-content-center">
             <div class="social-image-frame social-post-image-frame">
               <img src="{{ document_url }}" alt="{{ post.document_url }}">
+              {% with tagged_members=post.tagged_members.all %}
+                {% if tagged_members %}
+                  <div class="social-tagged-members"
+                       aria-label="Tagged members. Drag each profile picture to reposition it."
+                       title="Drag each profile picture to reposition it">
+                    {% for member in tagged_members %}
+                      {% if member.profile_picture_url %}
+                        <a class="social-tagged-member-link"
+                           href="{% url 'social:member_profile' member.pk %}"
+                           aria-label="View {{ member.name }}'s profile"
+                           title="Drag to reposition {{ member.name }}'s profile picture">
+                          <img src="{{ member.profile_picture_url|github_raw_url }}"
+                               alt="{{ member.name }}"
+                               title="{{ member.name }}"
+                               class="social-tagged-member-avatar"
+                               draggable="false">
+                        </a>
+                      {% endif %}
+                    {% endfor %}
+                  </div>
+                {% endif %}
+              {% endwith %}
             </div>
           </div>
         {% elif post.preview_kind == 'audio' %}
@@ -129,10 +160,12 @@
         <div class="d-flex justify-content-between gap-2 border-top py-2">
           <div class="d-flex align-items-start gap-2">
             {% if comment.member.profile_picture_url %}
-              <img src="{{ comment.member.profile_picture_url|github_raw_url }}" alt="{{ comment.member.name }}" class="social-comment-avatar">
+              <a class="social-avatar-link" href="{% url 'social:member_profile' comment.member.pk %}">
+                <img src="{{ comment.member.profile_picture_url|github_raw_url }}" alt="{{ comment.member.name }}" class="social-comment-avatar">
+              </a>
             {% endif %}
             <div>
-              <strong>{{ comment.member.name }}</strong>
+              <strong><a class="social-profile-name" href="{% url 'social:member_profile' comment.member.pk %}">{{ comment.member.name }}</a></strong>
               {% if comment.member.personality %}<small class="text-muted fst-italic">({{ comment.member.personality }})</small>{% endif %}
               <span class="text-muted small">{{ comment.created_at }}</span><br>{{ comment.description|linebreaksbr }}
             </div>
@@ -149,4 +182,8 @@
 {% empty %}
 <div class="alert alert-info">No posts yet. Create a member before adding a post.</div>
 {% endfor %}
+{% endblock %}
+
+{% block static %}
+<script src="{% static 'js/social_tagged_members.js' %}"></script>
 {% endblock %}

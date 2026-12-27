@@ -1,0 +1,11 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<h1>Delete saved document</h1>
+<p>Delete {{ object.name }}? Posts using it will keep their document URL.</p>
+<form method="post">
+  {% csrf_token %}
+  <button class="btn btn-danger" type="submit">Delete</button>
+  <a class="btn btn-secondary" href="{% url 'social:document_draft_list' %}">Cancel</a>
+</form>
+{% endblock %}

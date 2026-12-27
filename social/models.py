@@ -14,10 +14,22 @@ class Member(models.Model):
     personality = models.TextField(blank=True)
     profile_picture_url = models.URLField(max_length=1000, blank=True)
     full_size_picture_url = models.URLField(max_length=1000, blank=True)
+    signature_url = models.URLField(max_length=1000, blank=True)
     characteristics = models.TextField(blank=True)
 
     class Meta:
         ordering = ['name']
+
+    def __str__(self):
+        return self.name
+
+
+class DocumentDraft(models.Model):
+    name = models.CharField(max_length=255)
+    url = models.URLField(max_length=1000)
+
+    class Meta:
+        ordering = ['name', 'pk']
 
     def __str__(self):
         return self.name
@@ -30,8 +42,22 @@ class Post(models.Model):
         on_delete=models.CASCADE,
         related_name='posts',
     )
+    tagged_members = models.ManyToManyField(
+        Member,
+        blank=True,
+        related_name='tagged_posts',
+    )
     created_at = models.DateTimeField(default=timezone.now)
     document_url = models.URLField(max_length=1000, blank=True)
+    document_draft = models.ForeignKey(
+        DocumentDraft,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name='posts',
+    )
+    public_view = models.BooleanField(default=True)
+    add_signature = models.BooleanField(default=False)
     filetype = models.ForeignKey(
         FileType,
         null=True,

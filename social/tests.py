@@ -6,7 +6,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from tracker.models import FileType
-from .models import Comment, Like, Member, Post
+from .models import Comment, DocumentDraft, Like, Member, Post
 
 
 class SocialTests(TestCase):
@@ -31,6 +31,7 @@ class SocialTests(TestCase):
         )
         self.assertEqual(post.filetype, image_type)
         self.assertEqual(post.preview_kind, 'image')
+        self.assertTrue(post.public_view)
 
     def test_post_list_orders_newest_created_first(self):
         now = timezone.now()
@@ -50,6 +51,54 @@ class SocialTests(TestCase):
         self.assertEqual(
             list(response.context['posts']),
             [newer_post, self.post, older_post],
+        )
+
+    def test_post_descriptions_render_on_separate_lines_in_list_and_detail(self):
+        self.post.description = 'First line\n\nSecond line'
+        self.post.document_url = ''
+        self.post.save()
+
+        list_response = self.client.get(reverse('social:post_list'))
+        detail_response = self.client.get(
+            reverse('social:post_detail', args=[self.post.pk]),
+        )
+
+        self.assertContains(list_response, 'social-post-description')
+        self.assertContains(detail_response, 'social-post-description')
+        self.assertContains(list_response, 'First line<br><br>Second line')
+        self.assertContains(detail_response, 'Second line')
+
+    def test_private_posts_are_hidden_from_all_posts_but_visible_on_member_profile(self):
+        self.post.description = 'A public post'
+        self.post.save()
+        private_post = Post.objects.create(
+            member=self.member,
+            description='A private post',
+            public_view=False,
+        )
+
+        all_posts_response = self.client.get(reverse('social:post_list'))
+        profile_response = self.client.get(
+            reverse('social:member_profile', args=[self.member.pk]),
+        )
+
+        self.assertContains(all_posts_response, 'A public post')
+        self.assertNotContains(all_posts_response, 'A private post')
+        self.assertContains(profile_response, 'A private post')
+        self.assertContains(
+            profile_response,
+            '<span class="badge text-bg-warning">Private post</span>',
+        )
+        private_detail_response = self.client.get(
+            reverse('social:post_detail', args=[private_post.pk]),
+        )
+        self.assertContains(
+            private_detail_response,
+            '<span class="badge text-bg-warning">Private post</span>',
+        )
+        self.assertEqual(
+            list(profile_response.context['posts']),
+            [private_post, self.post],
         )
 
     def test_like_is_attributed_to_selected_member_and_toggles(self):
@@ -84,6 +133,8 @@ class SocialTests(TestCase):
             200,
         )
         self.assertContains(create_response, 'type="datetime-local"')
+        self.assertContains(create_response, 'name="public_view"')
+        self.assertContains(create_response, 'Show in All Posts')
         self.assertContains(
             create_response,
             timezone.localdate().strftime('%Y-%m-%d'),
@@ -110,6 +161,9 @@ class SocialTests(TestCase):
         self.member.full_size_picture_url = (
             'https://github.com/tenctech10c/Social/blob/main/Member/full-size.png'
         )
+        self.member.signature_url = (
+            'https://github.com/tenctech10c/Social/blob/main/Member/signature.png'
+        )
         self.member.save()
 
         response = self.client.get(reverse('social:member_list'))
@@ -132,8 +186,51 @@ class SocialTests(TestCase):
             f'src="https://raw.githubusercontent.com/tenctech10c/Social/main/Member/full-size.png" '
             f'alt="A Member">',
         )
+        member_form_response = self.client.get(
+            reverse('social:member_update', args=[self.member.pk]),
+        )
+        self.assertContains(member_form_response, 'name="signature_url"')
         self.assertNotContains(response, 'github.com/tenctech10c/Social/blob/')
         self.assertNotContains(response, 'target="_blank"')
+
+    def test_post_detail_shows_signature_only_when_enabled_and_available(self):
+        self.member.signature_url = (
+            'https://github.com/tenctech10c/Social/blob/main/Member/signature.png'
+        )
+        self.member.save()
+        self.post.description = 'Post content'
+        self.post.add_signature = True
+        self.post.save()
+
+        response = self.client.get(
+            reverse('social:post_detail', args=[self.post.pk]),
+        )
+
+        self.assertContains(
+            response,
+            '<img src="https://raw.githubusercontent.com/tenctech10c/Social/main/Member/signature.png" '
+            'alt="A Member\'s signature">',
+        )
+        self.assertLess(
+            response.content.index(b'Post content'),
+            response.content.index(b'social-post-signature'),
+        )
+
+        self.post.add_signature = False
+        self.post.save()
+        response = self.client.get(
+            reverse('social:post_detail', args=[self.post.pk]),
+        )
+        self.assertNotContains(response, 'social-post-signature')
+
+        self.post.add_signature = True
+        self.post.save()
+        self.member.signature_url = ''
+        self.member.save()
+        response = self.client.get(
+            reverse('social:post_detail', args=[self.post.pk]),
+        )
+        self.assertNotContains(response, 'social-post-signature')
 
     def test_member_personality_is_displayed_next_to_name(self):
         self.member.personality = 'Thoughtful'
@@ -143,9 +240,112 @@ class SocialTests(TestCase):
 
         self.assertContains(
             response,
-            '<h2 class="h5">\n            A Member\n            '
+            f'<a class="social-profile-name" href="{reverse("social:member_profile", args=[self.member.pk])}">A Member</a>',
+        )
+        self.assertContains(
+            response,
             '<small class="text-muted fst-italic">(Thoughtful)</small>',
         )
+
+    def test_member_profile_shows_details_and_only_their_posts(self):
+        FileType.objects.create(
+            name='image',
+            extensions='.jpg,.png',
+            preview_html='',
+        )
+        self.member.personality = 'Thoughtful'
+        self.member.characteristics = 'Enjoys reading'
+        self.member.profile_picture_url = 'https://example.com/profile.jpg'
+        self.member.save()
+        self.post.description = 'A post by this member'
+        self.post.save()
+        another_member = Member.objects.create(name='Another Member')
+        tagged_post = Post.objects.create(
+            member=another_member,
+            description='A post tagging this member',
+            document_url='https://example.com/tagged.jpg',
+        )
+        tagged_post.tagged_members.add(self.member)
+        Post.objects.create(
+            member=another_member,
+            description='A post by another member',
+        )
+
+        response = self.client.get(
+            reverse('social:member_profile', args=[self.member.pk]),
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Thoughtful')
+        self.assertContains(response, 'Enjoys reading')
+        self.assertContains(response, 'A post by this member')
+        self.assertContains(response, 'A post tagging this member')
+        self.assertContains(
+            response,
+            '<span class="badge text-bg-secondary">Tagged</span>',
+        )
+        self.assertContains(
+            response,
+            'class="social-tagged-member-avatar"',
+        )
+        self.assertContains(
+            response,
+            f'href="{reverse("social:member_profile", args=[self.member.pk])}"',
+        )
+        self.assertContains(
+            response,
+            f'href="{reverse("social:post_update", args=[tagged_post.pk])}"',
+        )
+        self.assertContains(
+            response,
+            f'href="{reverse("social:post_delete", args=[tagged_post.pk])}"',
+        )
+        self.assertContains(response, 'js/social_tagged_members.js')
+        self.assertNotContains(response, 'A post by another member')
+
+    def test_post_previews_link_to_full_detail_from_all_posts_and_profile(self):
+        words = [f'word{index}' for index in range(35)]
+        self.post.description = ' '.join(words)
+        self.post.save()
+        tagged_member = Member.objects.create(name='Tagged Person')
+        self.post.tagged_members.add(tagged_member)
+        detail_url = reverse('social:post_detail', args=[self.post.pk])
+
+        list_response = self.client.get(reverse('social:post_list'))
+        profile_response = self.client.get(
+            reverse('social:member_profile', args=[self.member.pk]),
+        )
+        detail_response = self.client.get(detail_url)
+
+        for response in (list_response, profile_response):
+            self.assertContains(response, f'href="{detail_url}">View</a>')
+            self.assertContains(response, f'href="{detail_url}">Read more</a>')
+            self.assertNotContains(response, words[-1])
+
+        self.assertEqual(detail_response.status_code, 200)
+        self.assertContains(detail_response, ' '.join(words))
+        self.assertContains(
+            detail_response,
+            f'href="{reverse("social:post_update", args=[self.post.pk])}">Edit</a>',
+        )
+        self.assertContains(
+            detail_response,
+            f'href="{reverse("social:post_delete", args=[self.post.pk])}">Delete</a>',
+        )
+        self.assertContains(detail_response, 'Tagged people:')
+        self.assertContains(
+            detail_response,
+            f'<a href="{reverse("social:member_profile", args=[tagged_member.pk])}">Tagged Person</a>',
+        )
+
+    def test_member_profile_picture_links_to_profile(self):
+        self.member.profile_picture_url = 'https://example.com/profile.jpg'
+        self.member.save()
+
+        response = self.client.get(reverse('social:member_list'))
+        profile_url = reverse('social:member_profile', args=[self.member.pk])
+
+        self.assertContains(response, f'href="{profile_url}"', count=2)
 
     def test_interaction_member_choices_include_personality(self):
         self.member.personality = 'Thoughtful'
@@ -169,6 +369,39 @@ class SocialTests(TestCase):
             response,
             f'<option value="{self.member.pk}">A Member (Thoughtful)</option>',
         )
+        self.assertContains(response, 'A Member (Thoughtful)', count=2)
+        self.assertContains(
+            response,
+            'class="form-select social-tagged-members-select"',
+        )
+        self.assertContains(response, 'js/social_post_form.js')
+
+    def test_post_can_be_tagged_with_multiple_members(self):
+        tagged_members = [
+            Member.objects.create(name='Tagged Member One'),
+            Member.objects.create(name='Tagged Member Two'),
+        ]
+        response = self.client.post(
+            reverse('social:post_create'),
+            {
+                'description': 'A post with tagged members',
+                'member': self.member.pk,
+                'tagged_members': [member.pk for member in tagged_members],
+                'created_at': '2026-03-11T09:30',
+                'document_url': 'https://example.com/photo.jpg',
+            },
+        )
+
+        self.assertRedirects(
+            response,
+            reverse('social:post_list'),
+            fetch_redirect_response=False,
+        )
+        post = Post.objects.get(description='A post with tagged members')
+        self.assertEqual(
+            set(post.tagged_members.all()),
+            set(tagged_members),
+        )
 
     def test_post_github_blob_image_url_renders_as_raw_url(self):
         image_type = FileType.objects.create(
@@ -181,6 +414,17 @@ class SocialTests(TestCase):
         )
         self.post.filetype = image_type
         self.post.save()
+        tagged_member = Member.objects.create(
+            name='Tagged Member',
+            profile_picture_url=(
+                'https://github.com/tenctech10c/Social/blob/main/Member/tagged.jpg'
+            ),
+        )
+        second_tagged_member = Member.objects.create(
+            name='Second Tagged Member',
+            profile_picture_url='https://example.com/second-tagged.jpg',
+        )
+        self.post.tagged_members.add(tagged_member, second_tagged_member)
 
         response = self.client.get(reverse('social:post_list'))
 
@@ -189,6 +433,45 @@ class SocialTests(TestCase):
             '<img src="https://raw.githubusercontent.com/tenctech10c/Social/main/Posts/photo.jpg" '
             'alt="https://github.com/tenctech10c/Social/blob/main/Posts/photo.jpg">',
         )
+        self.assertContains(
+            response,
+            'src="https://raw.githubusercontent.com/tenctech10c/Social/main/Member/tagged.jpg"',
+        )
+        self.assertContains(
+            response,
+            'src="https://example.com/second-tagged.jpg"',
+        )
+        self.assertContains(response, 'alt="Tagged Member"')
+        self.assertContains(response, 'title="Tagged Member"')
+        self.assertContains(
+            response,
+            'class="social-tagged-member-avatar"',
+            count=2,
+        )
+        self.assertContains(response, 'js/social_tagged_members.js')
+        self.assertContains(
+            response,
+            f'href="{reverse("social:member_profile", args=[tagged_member.pk])}"',
+        )
+
+    def test_tagged_member_avatars_are_not_shown_for_non_image_posts(self):
+        pdf_type = FileType.objects.create(
+            name='pdf',
+            extensions='.pdf',
+            preview_html='',
+        )
+        self.post.document_url = 'https://example.com/document.pdf'
+        self.post.filetype = pdf_type
+        self.post.save()
+        tagged_member = Member.objects.create(
+            name='Tagged Member',
+            profile_picture_url='https://example.com/profile.jpg',
+        )
+        self.post.tagged_members.add(tagged_member)
+
+        response = self.client.get(reverse('social:post_list'))
+
+        self.assertNotContains(response, 'social-tagged-member-avatar')
 
     def test_video_preserves_social_repository_and_post_path(self):
         video_type = FileType.objects.create(
@@ -246,6 +529,7 @@ class SocialTests(TestCase):
                 'member': self.member.pk,
                 'created_at': created_at.strftime('%Y-%m-%dT%H:%M'),
                 'document_url': 'https://example.com/new.pdf',
+                'add_signature': 'on',
             },
         )
         self.assertRedirects(
@@ -254,6 +538,7 @@ class SocialTests(TestCase):
             fetch_redirect_response=False,
         )
         post = Post.objects.get(description='A new post')
+        self.assertTrue(post.add_signature)
         self.assertEqual(
             timezone.localtime(post.created_at).strftime('%Y-%m-%d %H:%M'),
             '2026-03-11 09:30',
@@ -270,6 +555,7 @@ class SocialTests(TestCase):
         )
         post.refresh_from_db()
         self.assertEqual(post.description, 'Updated post')
+        self.assertFalse(post.add_signature)
         self.assertEqual(
             timezone.localtime(post.created_at).strftime('%Y-%m-%d %H:%M'),
             '2026-03-12 10:45',
@@ -303,3 +589,64 @@ class SocialTests(TestCase):
         list_response = self.client.get(reverse('social:post_list'))
         self.assertNotContains(list_response, 'File type not supported for preview.')
         self.assertNotContains(list_response, 'href=""')
+
+    def test_saved_document_can_be_selected_for_a_post(self):
+        document = DocumentDraft.objects.create(
+            name='Project brief',
+            url='https://example.com/brief.pdf',
+        )
+
+        response = self.client.post(
+            reverse('social:post_create'),
+            {
+                'description': 'A post with a saved document',
+                'member': self.member.pk,
+                'created_at': '2026-03-11T09:30',
+                'document_url': '',
+                'document_draft': document.pk,
+                'public_view': 'on',
+            },
+        )
+
+        self.assertRedirects(
+            response,
+            reverse('social:post_list'),
+            fetch_redirect_response=False,
+        )
+        post = Post.objects.get(description='A post with a saved document')
+        self.assertEqual(post.document_url, document.url)
+        self.assertEqual(post.document_draft, document)
+
+    def test_document_draft_can_be_managed_and_deleted_without_losing_post_url(self):
+        create_response = self.client.post(
+            reverse('social:document_draft_create'),
+            {'name': 'Reference', 'url': 'https://example.com/reference.pdf'},
+        )
+        self.assertRedirects(
+            create_response,
+            reverse('social:document_draft_list'),
+            fetch_redirect_response=False,
+        )
+        document = DocumentDraft.objects.get(name='Reference')
+        post = Post.objects.create(
+            member=self.member,
+            document_url=document.url,
+            document_draft=document,
+        )
+
+        update_response = self.client.post(
+            reverse('social:document_draft_update', args=[document.pk]),
+            {'name': 'Updated reference', 'url': 'https://example.com/updated.pdf'},
+        )
+        self.assertRedirects(
+            update_response,
+            reverse('social:document_draft_list'),
+            fetch_redirect_response=False,
+        )
+        document.refresh_from_db()
+        self.assertEqual(document.name, 'Updated reference')
+
+        self.client.post(reverse('social:document_draft_delete', args=[document.pk]))
+        post.refresh_from_db()
+        self.assertIsNone(post.document_draft)
+        self.assertEqual(post.document_url, 'https://example.com/reference.pdf')
