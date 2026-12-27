@@ -57,6 +57,7 @@ class Post(models.Model):
         related_name='posts',
     )
     public_view = models.BooleanField(default=True)
+    is_pinned = models.BooleanField(default=False)
     add_signature = models.BooleanField(default=False)
     filetype = models.ForeignKey(
         FileType,

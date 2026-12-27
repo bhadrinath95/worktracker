@@ -53,6 +53,50 @@ class SocialTests(TestCase):
             [newer_post, self.post, older_post],
         )
 
+    def test_member_profile_orders_pinned_posts_first_and_shows_pin_badge(self):
+        now = timezone.now()
+        newer_post = Post.objects.create(
+            member=self.member,
+            created_at=now + timedelta(days=1),
+        )
+        pinned_post = Post.objects.create(
+            member=self.member,
+            created_at=now - timedelta(days=1),
+            is_pinned=True,
+        )
+
+        response = self.client.get(
+            reverse('social:member_profile', args=[self.member.pk]),
+        )
+
+        self.assertEqual(
+            list(response.context['posts']),
+            [pinned_post, newer_post, self.post],
+        )
+        self.assertContains(
+            response,
+            '<i class="bi bi-pin-angle-fill" aria-hidden="true"></i>',
+        )
+
+    def test_post_form_can_pin_a_post_on_its_member_profile(self):
+        response = self.client.post(
+            reverse('social:post_update', args=[self.post.pk]),
+            {
+                'description': 'Pinned post',
+                'member': self.member.pk,
+                'public_view': 'on',
+                'is_pinned': 'on',
+                'add_signature': '',
+                'created_at': timezone.now().strftime('%Y-%m-%dT%H:%M'),
+                'document_url': '',
+                'document_draft': '',
+            },
+        )
+
+        self.assertRedirects(response, reverse('social:post_list'))
+        self.post.refresh_from_db()
+        self.assertTrue(self.post.is_pinned)
+
     def test_post_descriptions_render_on_separate_lines_in_list_and_detail(self):
         self.post.description = 'First line\n\nSecond line'
         self.post.document_url = ''

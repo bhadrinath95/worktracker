@@ -115,7 +115,11 @@ class MemberProfileView(LoginRequiredMixin, DetailView):
             'document_draft',
         ).prefetch_related(
             'tagged_members',
-        ).distinct().order_by('-created_at', '-pk')
+        ).distinct().order_by(
+            '-is_pinned',
+            '-created_at',
+            '-pk',
+        )
         return context
 
 

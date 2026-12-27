@@ -76,6 +76,7 @@ class PostForm(forms.ModelForm):
             'member',
             'tagged_members',
             'public_view',
+            'is_pinned',
             'add_signature',
             'created_at',
             'document_url',
@@ -83,11 +84,13 @@ class PostForm(forms.ModelForm):
         ]
         labels = {
             'public_view': 'Show in All Posts',
+            'is_pinned': 'Pin on member profile',
             'add_signature': 'Add member signature',
         }
         widgets = {
             'description': forms.Textarea(attrs={'class': 'form-control', 'rows': 6}),
             'public_view': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
+            'is_pinned': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
             'add_signature': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
             'created_at': forms.DateTimeInput(
                 attrs={'class': 'form-control', 'type': 'datetime-local'},

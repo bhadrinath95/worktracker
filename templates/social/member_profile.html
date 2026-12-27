@@ -69,6 +69,12 @@
           {% if post.member_id != member.pk %}
             <span class="badge text-bg-secondary">Tagged</span>
           {% endif %}
+          {% if post.is_pinned %}
+            <span class="badge text-bg-primary">
+              <i class="bi bi-pin-angle-fill" aria-hidden="true"></i>
+              Pinned
+            </span>
+          {% endif %}
           {% if not post.public_view %}
             <span class="badge text-bg-warning">Private post</span>
           {% endif %}
