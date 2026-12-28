@@ -1,7 +1,8 @@
 from django import forms
 from django.core.exceptions import ValidationError
+from django.forms import inlineformset_factory
 
-from .models import Comment, DocumentDraft, Like, Member, Post
+from .models import Comment, DocumentDraft, Like, Member, Post, PostDocument
 
 
 MAX_ENCRYPTED_IMAGE_SIZE = 20 * 1024 * 1024
@@ -69,6 +70,23 @@ class MemberMultipleChoiceField(MemberChoiceLabelMixin, forms.ModelMultipleChoic
     pass
 
 
+class DocumentDraftSelect(forms.Select):
+    def create_option(self, name, value, label, selected, index, subindex=None, attrs=None):
+        option = super().create_option(
+            name,
+            value,
+            label,
+            selected,
+            index,
+            subindex=subindex,
+            attrs=attrs,
+        )
+        draft = getattr(value, 'instance', None)
+        if draft:
+            option['attrs']['data-url'] = draft.url
+        return option
+
+
 class MemberForm(forms.ModelForm):
     class Meta:
         model = Member
@@ -116,7 +134,11 @@ class PostForm(forms.ModelForm):
         queryset=DocumentDraft.objects.all(),
         required=False,
         empty_label='Choose a saved document',
-        widget=forms.Select(attrs={'class': 'form-select'}),
+        widget=DocumentDraftSelect(
+            attrs={
+                'class': 'form-select social-document-draft',
+            },
+        ),
         help_text='Selecting a saved document fills its URL below.',
     )
 
@@ -147,7 +169,9 @@ class PostForm(forms.ModelForm):
                 attrs={'class': 'form-control', 'type': 'datetime-local'},
                 format='%Y-%m-%dT%H:%M',
             ),
-            'document_url': forms.URLInput(attrs={'class': 'form-control'}),
+            'document_url': forms.URLInput(
+                attrs={'class': 'form-control social-document-url'},
+            ),
         }
 
     def clean(self):
@@ -160,6 +184,48 @@ class PostForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields['created_at'].input_formats = ['%Y-%m-%dT%H:%M']
+
+
+class PostDocumentForm(forms.ModelForm):
+    document_draft = forms.ModelChoiceField(
+        queryset=DocumentDraft.objects.all(),
+        required=False,
+        empty_label='Enter a URL instead',
+        widget=DocumentDraftSelect(
+            attrs={
+                'class': 'form-select social-document-draft',
+            },
+        ),
+    )
+    url = forms.URLField(
+        required=False,
+        widget=forms.URLInput(
+            attrs={
+                'class': 'form-control social-document-url',
+                'placeholder': 'https://github.com/...',
+            },
+        ),
+    )
+
+    class Meta:
+        model = PostDocument
+        fields = ['document_draft', 'url']
+
+    def clean(self):
+        cleaned_data = super().clean()
+        document_draft = cleaned_data.get('document_draft')
+        if document_draft:
+            cleaned_data['url'] = document_draft.url
+        return cleaned_data
+
+
+PostDocumentFormSet = inlineformset_factory(
+    Post,
+    PostDocument,
+    form=PostDocumentForm,
+    extra=1,
+    can_delete=True,
+)
 
 
 class LikeForm(forms.ModelForm):

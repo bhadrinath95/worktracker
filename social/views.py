@@ -25,6 +25,7 @@ from .forms import (
     LikeForm,
     MemberForm,
     PostForm,
+    PostDocumentFormSet,
     image_content_type,
 )
 from .models import Comment, DocumentDraft, Like, Member, Post
@@ -156,6 +157,8 @@ class PostListView(LoginRequiredMixin, ListView):
             'likes__member',
             'comments__member',
             'tagged_members',
+            'documents__filetype',
+            'documents__document_draft',
         ).order_by('-created_at', '-pk')
 
     def get_context_data(self, **kwargs):
@@ -176,7 +179,11 @@ class PostDetailView(LoginRequiredMixin, DetailView):
             'member',
             'filetype',
             'document_draft',
-        ).prefetch_related('tagged_members')
+        ).prefetch_related(
+            'tagged_members',
+            'documents__filetype',
+            'documents__document_draft',
+        )
 
 
 class PostCreateView(LoginRequiredMixin, CreateView):
@@ -185,12 +192,62 @@ class PostCreateView(LoginRequiredMixin, CreateView):
     template_name = 'social/post_form.html'
     success_url = reverse_lazy('social:post_list')
 
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        if 'document_formset' not in context:
+            post_data = (
+                self.request.POST
+                if 'documents-TOTAL_FORMS' in self.request.POST
+                else None
+            )
+            context['document_formset'] = PostDocumentFormSet(
+                post_data,
+                instance=self.object,
+            )
+        return context
+
+    def form_valid(self, form):
+        document_formset = self.get_context_data()['document_formset']
+        if document_formset.is_bound and not document_formset.is_valid():
+            return self.form_invalid(form)
+
+        response = super().form_valid(form)
+        if document_formset.is_bound:
+            document_formset.instance = self.object
+            document_formset.save()
+        return response
+
 
 class PostUpdateView(LoginRequiredMixin, UpdateView):
     model = Post
     form_class = PostForm
     template_name = 'social/post_form.html'
     success_url = reverse_lazy('social:post_list')
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        if 'document_formset' not in context:
+            post_data = (
+                self.request.POST
+                if 'documents-TOTAL_FORMS' in self.request.POST
+                else None
+            )
+            context['document_formset'] = PostDocumentFormSet(
+                post_data,
+                instance=self.object,
+            )
+        return context
+
+    def form_valid(self, form):
+        document_formset = self.get_context_data()['document_formset']
+        if document_formset.is_bound and not document_formset.is_valid():
+            return self.form_invalid(form)
+
+        response = super().form_valid(form)
+        if document_formset.is_bound:
+            document_formset.instance = self.object
+            document_formset.save()
+        return response
 
 
 class PostDeleteView(LoginRequiredMixin, DeleteView):
@@ -246,6 +303,8 @@ class MemberProfileView(LoginRequiredMixin, DetailView):
             'document_draft',
         ).prefetch_related(
             'tagged_members',
+            'documents__filetype',
+            'documents__document_draft',
         ).distinct().order_by(
             '-is_pinned',
             '-created_at',

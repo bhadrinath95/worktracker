@@ -607,7 +607,7 @@ class SocialTests(TestCase):
             f'href="{reverse("social:member_profile", args=[tagged_member.pk])}"',
         )
 
-    def test_tagged_member_avatars_are_not_shown_for_non_image_posts(self):
+    def test_tagged_member_avatars_are_shown_on_each_document_preview(self):
         pdf_type = FileType.objects.create(
             name='pdf',
             extensions='.pdf',
@@ -624,7 +624,7 @@ class SocialTests(TestCase):
 
         response = self.client.get(reverse('social:post_list'))
 
-        self.assertNotContains(response, 'social-tagged-member-avatar')
+        self.assertContains(response, 'social-tagged-member-avatar')
 
     def test_video_preserves_social_repository_and_post_path(self):
         video_type = FileType.objects.create(
@@ -769,6 +769,70 @@ class SocialTests(TestCase):
         post = Post.objects.get(description='A post with a saved document')
         self.assertEqual(post.document_url, document.url)
         self.assertEqual(post.document_draft, document)
+
+    def test_post_can_add_multiple_documents_from_drafts_and_github_urls(self):
+        image_type = FileType.objects.create(
+            name='image',
+            extensions='.jpg,.png',
+            preview_html='',
+        )
+        draft = DocumentDraft.objects.create(
+            name='Saved image',
+            url='https://github.com/user/repo/blob/main/saved.png',
+        )
+        tagged_member = Member.objects.create(
+            name='Tagged person',
+            profile_picture_url='https://example.com/tagged.png',
+        )
+
+        response = self.client.post(
+            reverse('social:post_create'),
+            {
+                'description': 'Post with multiple documents',
+                'member': self.member.pk,
+                'tagged_members': [tagged_member.pk],
+                'created_at': '2026-03-11T09:30',
+                'public_view': 'on',
+                'document_url': '',
+                'document_draft': '',
+                'documents-TOTAL_FORMS': '2',
+                'documents-INITIAL_FORMS': '0',
+                'documents-MIN_NUM_FORMS': '0',
+                'documents-MAX_NUM_FORMS': '1000',
+                'documents-0-document_draft': draft.pk,
+                'documents-0-url': '',
+                'documents-0-id': '',
+                'documents-0-DELETE': '',
+                'documents-1-document_draft': '',
+                'documents-1-url': 'https://github.com/user/repo/blob/main/encrypted.jpg.enc',
+                'documents-1-id': '',
+                'documents-1-DELETE': '',
+            },
+        )
+
+        self.assertRedirects(
+            response,
+            reverse('social:post_list'),
+            fetch_redirect_response=False,
+        )
+        post = Post.objects.get(description='Post with multiple documents')
+        documents = list(post.documents.select_related('filetype', 'document_draft'))
+        self.assertEqual(len(documents), 2)
+        self.assertEqual(documents[0].url, draft.url)
+        self.assertEqual(documents[0].document_draft, draft)
+        self.assertEqual(documents[0].filetype, image_type)
+        self.assertEqual(documents[1].preview_kind, 'image')
+
+        list_response = self.client.get(reverse('social:post_list'))
+        self.assertContains(
+            list_response,
+            'https://raw.githubusercontent.com/user/repo/main/saved.png',
+        )
+        self.assertContains(
+            list_response,
+            f'{reverse("social:decrypt_image")}?url=https%3A%2F%2Fraw.githubusercontent.com%2Fuser%2Frepo%2Fmain%2Fencrypted.jpg.enc',
+        )
+        self.assertContains(list_response, 'social-tagged-member-avatar', count=2)
 
     def test_document_draft_can_be_managed_and_deleted_without_losing_post_url(self):
         create_response = self.client.post(

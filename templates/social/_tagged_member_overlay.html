@@ -1,0 +1,24 @@
+{% load social_extras %}
+
+{% with tagged_members=post.tagged_members.all %}
+  {% if tagged_members %}
+    <div class="social-tagged-members"
+         aria-label="Tagged members. Drag each profile picture to reposition it."
+         title="Drag each profile picture to reposition it">
+      {% for member in tagged_members %}
+        {% if member.profile_picture_url %}
+          <a class="social-tagged-member-link"
+             href="{% url 'social:member_profile' member.pk %}"
+             aria-label="View {{ member.name }}'s profile"
+             title="Drag to reposition {{ member.name }}'s profile picture">
+            <img src="{{ member.profile_picture_url|github_raw_url }}"
+                 alt="{{ member.name }}"
+                 title="{{ member.name }}"
+                 class="social-tagged-member-avatar"
+                 draggable="false">
+          </a>
+        {% endif %}
+      {% endfor %}
+    </div>
+  {% endif %}
+{% endwith %}

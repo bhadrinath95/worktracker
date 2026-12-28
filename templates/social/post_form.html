@@ -7,13 +7,73 @@
   {% csrf_token %}
   {{ form.non_field_errors }}
   {% for field in form %}
+    {% if field.name != 'document_url' and field.name != 'document_draft' %}
     <div class="mb-3">
       <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
       {{ field }}
       {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
       {% for error in field.errors %}<div class="text-danger">{{ error }}</div>{% endfor %}
     </div>
+    {% endif %}
   {% endfor %}
+
+  <section class="mb-4">
+    <h2 class="h5">Document</h2>
+    <div class="mb-3">
+      <label class="form-label" for="{{ form.document_draft.id_for_label }}">{{ form.document_draft.label }}</label>
+      {{ form.document_draft }}
+      {% if form.document_draft.help_text %}<div class="form-text">{{ form.document_draft.help_text }}</div>{% endif %}
+      {% for error in form.document_draft.errors %}<div class="text-danger">{{ error }}</div>{% endfor %}
+    </div>
+    <div class="mb-3">
+      <label class="form-label" for="{{ form.document_url.id_for_label }}">{{ form.document_url.label }}</label>
+      {{ form.document_url }}
+      {% for error in form.document_url.errors %}<div class="text-danger">{{ error }}</div>{% endfor %}
+    </div>
+  </section>
+
+  <section class="mb-4">
+    <h2 class="h5">Additional documents</h2>
+    {{ document_formset.management_form }}
+    {{ document_formset.non_form_errors }}
+    <div id="social-document-entries">
+      {% for document_form in document_formset %}
+        <div class="social-document-entry border rounded p-3 mb-3" data-document-entry>
+          {{ document_form.id }}
+          {% for field in document_form.visible_fields %}
+            {% if field.name == 'DELETE' %}
+              <span class="d-none">{{ field }}</span>
+            {% else %}
+              <div class="mb-3">
+                <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}
+                {% for error in field.errors %}<div class="text-danger">{{ error }}</div>{% endfor %}
+              </div>
+            {% endif %}
+          {% endfor %}
+          <button class="btn btn-sm btn-outline-danger social-document-remove" type="button">Remove document</button>
+        </div>
+      {% endfor %}
+    </div>
+    <template id="social-document-form-template">
+      <div class="social-document-entry border rounded p-3 mb-3" data-document-entry>
+        {{ document_formset.empty_form.id }}
+        {% for field in document_formset.empty_form.visible_fields %}
+          {% if field.name == 'DELETE' %}
+            <span class="d-none">{{ field }}</span>
+          {% else %}
+            <div class="mb-3">
+              <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+              {{ field }}
+            </div>
+          {% endif %}
+        {% endfor %}
+        <button class="btn btn-sm btn-outline-danger social-document-remove" type="button">Remove document</button>
+      </div>
+    </template>
+    <button class="btn btn-outline-primary" id="social-add-document" type="button">Add another document</button>
+  </section>
+
   <button class="btn btn-primary" type="submit">Save post</button>
   <a class="btn btn-secondary" href="{% url 'social:post_list' %}">Cancel</a>
 </form>
@@ -21,4 +81,5 @@
 
 {% block static %}
 <script src="{% static 'js/social_post_form.js' %}"></script>
+<script src="{% static 'js/social_post_documents.js' %}"></script>
 {% endblock %}

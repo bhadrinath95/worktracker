@@ -92,8 +92,71 @@ class Post(models.Model):
     def preview_kind(self):
         return self.filetype.name.lower() if self.filetype else 'other'
 
+    @property
+    def document_items(self):
+        documents = []
+        if self.document_url:
+            documents.append({
+                'url': self.document_url,
+                'draft': self.document_draft,
+                'preview_kind': self.preview_kind,
+            })
+        documents.extend(
+            {
+                'url': document.url,
+                'draft': document.document_draft,
+                'preview_kind': document.preview_kind,
+            }
+            for document in self.documents.all()
+        )
+        return documents
+
     def __str__(self):
         return f"Post by {self.member}: {self.description[:50]}"
+
+
+class PostDocument(models.Model):
+    post = models.ForeignKey(
+        Post,
+        on_delete=models.CASCADE,
+        related_name='documents',
+    )
+    document_draft = models.ForeignKey(
+        DocumentDraft,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name='post_documents',
+    )
+    url = models.URLField(max_length=1000)
+    filetype = models.ForeignKey(
+        FileType,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name='social_post_documents',
+    )
+
+    class Meta:
+        ordering = ['pk']
+
+    def save(self, *args, **kwargs):
+        self.url = re.sub(r'[\u200e\u200f\u202a-\u202e]', '', self.url)
+        extension = os.path.splitext(urlsplit(self.url).path)[1].lower()
+        if extension == '.enc':
+            image_path = os.path.splitext(urlsplit(self.url).path)[0]
+            extension = os.path.splitext(image_path)[1].lower()
+        self.filetype = Document.detect_file_type(extension)
+
+        update_fields = kwargs.get('update_fields')
+        if update_fields is not None:
+            kwargs['update_fields'] = set(update_fields) | {'filetype'}
+
+        super().save(*args, **kwargs)
+
+    @property
+    def preview_kind(self):
+        return self.filetype.name.lower() if self.filetype else 'other'
 
 
 class Like(models.Model):

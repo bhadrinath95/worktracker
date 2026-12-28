@@ -38,6 +38,46 @@
   position: relative;
 }
 
+.social-document-preview {
+  min-height: 180px;
+  background-color: var(--bs-tertiary-bg);
+}
+
+.social-document-preview > img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.social-document-preview > audio {
+  width: min(600px, 90%);
+}
+
+.social-document-preview > video {
+  width: 100%;
+  max-height: 360px;
+  object-fit: contain;
+}
+
+.social-document-preview > iframe {
+  width: 100%;
+  height: 280px;
+  border: 0;
+}
+
+.social-document-placeholder {
+  display: flex;
+  min-height: 180px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.social-document-placeholder > .bi {
+  font-size: 2rem;
+}
+
 .social-tagged-members {
   position: absolute;
   inset: 0;

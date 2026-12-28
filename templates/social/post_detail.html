@@ -50,59 +50,7 @@
       {% endif %}
     {% endwith %}
 
-    {% if post.document_url %}
-      {% with document_url=post.document_url|github_raw_url %}
-        {% if post.preview_kind == 'image' %}
-          <div class="d-flex justify-content-center">
-            <div class="social-image-frame social-post-image-frame">
-              <img src="{{ document_url }}" alt="{{ post.description|default:post.document_url }}">
-              {% with tagged_members=post.tagged_members.all %}
-                {% if tagged_members %}
-                  <div class="social-tagged-members"
-                       aria-label="Tagged members. Drag each profile picture to reposition it."
-                       title="Drag each profile picture to reposition it">
-                    {% for member in tagged_members %}
-                      {% if member.profile_picture_url %}
-                        <a class="social-tagged-member-link"
-                           href="{% url 'social:member_profile' member.pk %}"
-                           aria-label="View {{ member.name }}'s profile"
-                           title="Drag to reposition {{ member.name }}'s profile picture">
-                          <img src="{{ member.profile_picture_url|github_raw_url }}"
-                               alt="{{ member.name }}"
-                               title="{{ member.name }}"
-                               class="social-tagged-member-avatar"
-                               draggable="false">
-                        </a>
-                      {% endif %}
-                    {% endfor %}
-                  </div>
-                {% endif %}
-              {% endwith %}
-            </div>
-          </div>
-        {% elif post.preview_kind == 'audio' %}
-          <div class="d-flex justify-content-center">
-            <audio controls style="width:600px;max-width:90%;">
-              <source src="{{ document_url }}" type="audio/mpeg">
-              Your browser does not support the audio element.
-            </audio>
-          </div>
-        {% elif post.preview_kind == 'video' %}
-          <div class="d-flex justify-content-center">
-            <video width="600" height="400" controls style="max-width:90%;border-radius:10px;border:1px solid #ccc;object-fit:contain;">
-              <source src="{{ document_url }}" type="video/mp4">
-              Your browser does not support video playback.
-            </video>
-          </div>
-        {% elif post.preview_kind == 'pdf' %}
-          <div class="d-flex justify-content-center">
-            <iframe src="https://docs.google.com/gview?url={{ document_url|urlencode }}&amp;embedded=true" title="PDF preview" style="width:100%;height:80vh;" frameborder="0"></iframe>
-          </div>
-        {% else %}
-          <a href="{{ document_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-outline-primary">Download / View</a>
-        {% endif %}
-      {% endwith %}
-    {% endif %}
+    {% include "social/_post_documents.html" with post=post %}
   </div>
 </article>
 {% endblock %}

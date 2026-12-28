@@ -1,5 +1,5 @@
 document.addEventListener('DOMContentLoaded', function () {
-    document.querySelectorAll('.social-post-image-frame').forEach(function (frame) {
+    document.querySelectorAll('.social-document-preview').forEach(function (frame) {
         const taggedMembers = frame.querySelector('.social-tagged-members');
         if (!taggedMembers) {
             return;
