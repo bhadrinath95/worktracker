@@ -65,6 +65,28 @@ class TrackerViewTests(TestCase):
         response = self.client.get(reverse("tracker:task_list"))
         self.assertEqual(response.status_code, 302)
 
+    def test_encrypted_document_thumbnail_uses_decrypt_endpoint(self):
+        task = Task.objects.create(name="Documents", task_type=self.task_type)
+        update = Update.objects.create(task=task, description="Encrypted image")
+        FileType.objects.create(
+            name="encrypt",
+            extensions=".enc",
+            preview_html="",
+        )
+        Document.objects.create(
+            update=update,
+            filename="photo.jpg.enc",
+            fileurl="Folder/photo.jpg.enc",
+        )
+
+        response = self.client.get(reverse("tracker:update_list", args=[task.pk]))
+
+        self.assertContains(
+            response,
+            f'<img src="{reverse("social:decrypt_image")}?url=',
+        )
+        self.assertContains(response, "photo.jpg.enc")
+
     def test_create_and_toggle_todo(self):
         create_response = self.client.post(
             reverse("tracker:todo_list"),

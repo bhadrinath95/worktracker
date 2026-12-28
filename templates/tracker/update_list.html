@@ -492,9 +492,15 @@
               {% else %}
                 <!-- Thumbnail -->
                 <a href="{% url 'tracker:document_view' doc.id %}">
-                  <img src="{{ doc.github_url }}"
+                  {% if ft.name == 'encrypt' %}
+                    <img src="{% url 'social:decrypt_image' %}?url={{ doc.github_url|urlencode }}"
+                        alt="{{ doc.filename }}"
+                        style="max-width:100px; border-radius:5px;">
+                  {% else %}
+                    <img src="{{ doc.github_url }}"
                       alt="{{ doc.filename }}"
                       style="max-width:100px; border-radius:5px;">
+                  {% endif %}
                 </a>
               {% endif %}
             {% else %}
