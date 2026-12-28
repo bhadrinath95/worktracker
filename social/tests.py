@@ -31,12 +31,15 @@ class SocialTests(TestCase):
         with override_settings(IMAGE_ENCRYPTION_KEY=key.decode('ascii')):
             response = self.client.post(
                 reverse('social:encrypt_image'),
-                {'image': SimpleUploadedFile('photo', image_bytes)},
+                {
+                    'image': SimpleUploadedFile('photo', image_bytes),
+                    'output_filename': 'img1.png',
+                },
             )
 
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response['Content-Type'], 'application/octet-stream')
-        self.assertIn('photo.png.enc', response['Content-Disposition'])
+        self.assertIn('img1.png.enc', response['Content-Disposition'])
         self.assertEqual(Fernet(key).decrypt(response.content), image_bytes)
         self.assertNotEqual(response.content, image_bytes)
         self.assertEqual(
@@ -44,10 +47,25 @@ class SocialTests(TestCase):
             200,
         )
 
+    def test_image_encryption_rejects_output_filenames_with_path_separators(self):
+        response = self.client.post(
+            reverse('social:encrypt_image'),
+            {
+                'image': SimpleUploadedFile('photo.png', b'\x89PNG\r\n\x1a\nimage-data'),
+                'output_filename': '..\\img1.png',
+            },
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Enter a filename without directory separators or control characters.')
+
     def test_image_encryption_page_rejects_non_image_uploads(self):
         response = self.client.post(
             reverse('social:encrypt_image'),
-            {'image': SimpleUploadedFile('notes.txt', b'not an image')},
+            {
+                'image': SimpleUploadedFile('notes.txt', b'not an image'),
+                'output_filename': 'output.png',
+            },
         )
 
         self.assertEqual(response.status_code, 200)

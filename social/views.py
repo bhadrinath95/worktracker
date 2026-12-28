@@ -1,5 +1,4 @@
 import logging
-import os
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
@@ -33,13 +32,6 @@ from .models import Comment, DocumentDraft, Like, Member, Post
 
 logger = logging.getLogger(__name__)
 MAX_ENCRYPTED_IMAGE_BYTES = MAX_ENCRYPTED_IMAGE_SIZE * 4 // 3 + 1024
-IMAGE_FILE_EXTENSIONS = {
-    'image/bmp': '.bmp',
-    'image/gif': '.gif',
-    'image/jpeg': '.jpg',
-    'image/png': '.png',
-    'image/webp': '.webp',
-}
 
 
 def _image_cipher():
@@ -66,16 +58,11 @@ def encrypt_image(request):
         image.seek(0)
         image_bytes = image.read()
         encrypted_image = cipher.encrypt(image_bytes)
-        image_extension = IMAGE_FILE_EXTENSIONS.get(
-            image_content_type(image_bytes[:12]),
-        )
-        if image_extension is None:
-            return HttpResponse('The uploaded image format is not supported.', status=415)
-        filename = os.path.splitext(os.path.basename(image.name))[0] or 'image'
+        filename = form.cleaned_data['output_filename']
         response = HttpResponse(encrypted_image, content_type='application/octet-stream')
         response['Content-Disposition'] = content_disposition_header(
             as_attachment=True,
-            filename=f'{filename}{image_extension}.enc',
+            filename=f'{filename}.enc',
         )
         response['Cache-Control'] = 'no-store'
         response['X-Content-Type-Options'] = 'nosniff'

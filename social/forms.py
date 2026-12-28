@@ -27,6 +27,12 @@ class EncryptedImageUploadForm(forms.Form):
         widget=forms.ClearableFileInput(attrs={'class': 'form-control'}),
         help_text='Choose a JPEG, PNG, GIF, BMP, or WebP image up to 20 MB. It is encrypted in memory and downloaded, not saved here.',
     )
+    output_filename = forms.CharField(
+        label='Download filename',
+        max_length=255,
+        widget=forms.TextInput(attrs={'class': 'form-control'}),
+        help_text='Enter the filename to use for the encrypted download, including the image extension (for example, img1.png).',
+    )
 
     def clean_image(self):
         image = self.cleaned_data['image']
@@ -37,6 +43,15 @@ class EncryptedImageUploadForm(forms.Form):
         if not image_content_type(header):
             raise ValidationError('Choose a valid JPEG, PNG, GIF, BMP, or WebP image.')
         return image
+
+    def clean_output_filename(self):
+        filename = self.cleaned_data['output_filename']
+        if (
+            any(separator in filename for separator in ('/', '\\'))
+            or any(ord(character) < 32 or ord(character) == 127 for character in filename)
+        ):
+            raise ValidationError('Enter a filename without directory separators or control characters.')
+        return filename
 
 
 class MemberChoiceLabelMixin:
