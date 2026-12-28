@@ -11,7 +11,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from tracker.models import FileType
-from .models import Comment, DocumentDraft, Like, Member, Post
+from .models import Comment, DocumentDraft, Like, Member, Post, PostDocument
 
 
 class SocialTests(TestCase):
@@ -127,6 +127,26 @@ class SocialTests(TestCase):
         self.assertEqual(self.post.preview_kind, 'image')
         self.assertEqual(self.post.filetype, image_type)
         self.assertContains(response, f'<img src="{decrypt_url}"')
+
+    def test_encrypted_post_document_renders_as_image_without_filetype_record(self):
+        self.post.document_url = ''
+        self.post.save()
+        document = PostDocument.objects.create(
+            post=self.post,
+            url='https://raw.githubusercontent.com/user/repo/main/photo.png.enc',
+        )
+
+        response = self.client.get(reverse('social:post_list'))
+        decrypt_url = (
+            f'{reverse("social:decrypt_image")}?'
+            f'{urlencode({"url": document.url})}'
+        )
+
+        self.assertIsNone(document.filetype)
+        self.assertEqual(document.preview_kind, 'image')
+        self.assertContains(response, f'<img src="{decrypt_url}"')
+        self.assertNotContains(response, 'Document preview unavailable')
+        self.assertNotContains(response, '>Open</a>')
 
     def test_post_detects_file_type_from_url_path(self):
         image_type = FileType.objects.create(
@@ -771,6 +791,8 @@ class SocialTests(TestCase):
         self.assertEqual(post.document_draft, document)
 
     def test_post_can_add_multiple_documents_from_drafts_and_github_urls(self):
+        self.post.public_view = False
+        self.post.save()
         image_type = FileType.objects.create(
             name='image',
             extensions='.jpg,.png',
@@ -832,7 +854,10 @@ class SocialTests(TestCase):
             list_response,
             f'{reverse("social:decrypt_image")}?url=https%3A%2F%2Fraw.githubusercontent.com%2Fuser%2Frepo%2Fmain%2Fencrypted.jpg.enc',
         )
+        self.assertContains(list_response, 'class="social-document-track"')
+        self.assertContains(list_response, 'class="social-document-slide"', count=2)
         self.assertContains(list_response, 'social-tagged-member-avatar', count=2)
+        self.assertContains(list_response, 'js/social_document_gallery.js')
 
     def test_document_draft_can_be_managed_and_deleted_without_losing_post_url(self):
         create_response = self.client.post(

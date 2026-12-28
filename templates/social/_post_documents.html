@@ -1,38 +1,62 @@
 {% load social_extras %}
 
-{% for document in post.document_items %}
-  <section class="social-document-item mb-3">
-    {% if document.draft %}
-      <p class="small mb-2"><strong>Document:</strong> {{ document.draft.name }}</p>
-    {% endif %}
-    {% with document_url=document.url|github_raw_url %}
-      <div class="d-flex justify-content-center">
-        <div class="social-document-preview social-post-image-frame{% if document.preview_kind == 'image' %} social-image-frame{% endif %}">
-          {% if document.preview_kind == 'image' %}
-            <img src="{{ document_url }}" alt="{{ document.url }}">
-          {% elif document.preview_kind == 'audio' %}
-            <audio controls>
-              <source src="{{ document_url }}" type="audio/mpeg">
-              Your browser does not support the audio element.
-            </audio>
-          {% elif document.preview_kind == 'video' %}
-            <video controls>
-              <source src="{{ document_url }}" type="video/mp4">
-              Your browser does not support video playback.
-            </video>
-          {% elif document.preview_kind == 'pdf' %}
-            <iframe src="https://docs.google.com/gview?url={{ document_url|urlencode }}&amp;embedded=true"
-                    title="PDF preview"
-                    loading="lazy"></iframe>
-          {% else %}
-            <div class="social-document-placeholder">
-              <i class="bi bi-file-earmark" aria-hidden="true"></i>
-              <a href="{{ document_url }}" target="_blank" rel="noopener noreferrer">Download / View document</a>
-            </div>
-          {% endif %}
-          {% include "social/_tagged_member_overlay.html" %}
-        </div>
+{% with documents=post.document_items %}
+  {% if documents %}
+    <div class="social-document-gallery" data-document-gallery>
+      <button class="social-document-gallery-control social-document-gallery-previous"
+              type="button"
+              data-gallery-previous
+              hidden
+              aria-label="Previous document">
+        <i class="bi bi-chevron-left" aria-hidden="true"></i>
+      </button>
+      <div class="social-document-track"
+           role="region"
+           aria-label="Post documents"
+           tabindex="0">
+        {% for document in documents %}
+          {% with document_url=document.url|github_raw_url %}
+            <article class="social-document-slide"
+                     aria-label="Document {{ forloop.counter }} of {{ documents|length }}">
+              <div class="social-document-preview{% if document.preview_kind == 'image' %} social-image-frame{% endif %}">
+                {% if document.preview_kind == 'image' %}
+                  <img src="{{ document_url }}" alt="{{ document.url }}">
+                {% elif document.preview_kind == 'audio' %}
+                  <audio controls>
+                    <source src="{{ document_url }}" type="audio/mpeg">
+                    Your browser does not support the audio element.
+                  </audio>
+                {% elif document.preview_kind == 'video' %}
+                  <video controls>
+                    <source src="{{ document_url }}" type="video/mp4">
+                    Your browser does not support video playback.
+                  </video>
+                {% elif document.preview_kind == 'pdf' %}
+                  <iframe src="https://docs.google.com/gview?url={{ document_url|urlencode }}&amp;embedded=true"
+                          title="PDF preview"
+                          loading="lazy"></iframe>
+                {% else %}
+                  <div class="social-document-placeholder">
+                    <i class="bi bi-file-earmark" aria-hidden="true"></i>
+                    <span>Document preview unavailable</span>
+                  </div>
+                {% endif %}
+                {% include "social/_tagged_member_overlay.html" %}
+              </div>
+              {% if document.draft %}
+                <div class="social-document-caption">{{ document.draft.name }}</div>
+              {% endif %}
+            </article>
+          {% endwith %}
+        {% endfor %}
       </div>
-    {% endwith %}
-  </section>
-{% endfor %}
+      <button class="social-document-gallery-control social-document-gallery-next"
+              type="button"
+              data-gallery-next
+              hidden
+              aria-label="Next document">
+        <i class="bi bi-chevron-right" aria-hidden="true"></i>
+      </button>
+    </div>
+  {% endif %}
+{% endwith %}

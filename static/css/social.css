@@ -30,44 +30,74 @@
   object-fit: contain;
 }
 
-.social-post-image-frame {
-  width: 90%;
-  max-width: 600px;
-  border: 1px solid #ccc;
-  border-radius: 10px;
+.social-document-gallery {
   position: relative;
+  width: 100%;
+  max-width: 460px;
+  margin: 0 auto 1rem;
+}
+
+.social-document-track {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  scroll-behavior: smooth;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: thin;
+  padding: 4px 0 10px;
+}
+
+.social-document-slide {
+  flex: 0 0 100%;
+  min-width: 0;
+  scroll-snap-align: start;
 }
 
 .social-document-preview {
-  min-height: 180px;
+  position: relative;
+  display: flex;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border: 1px solid #ccc;
+  border-radius: 10px;
   background-color: var(--bs-tertiary-bg);
 }
 
-.social-document-preview > img {
+.social-document-image-link,
+.social-document-image-link > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.social-document-image-link > img {
+  object-fit: contain;
+}
+
+.social-document-preview > audio {
+  width: 90%;
+}
+
+.social-document-preview > video {
   width: 100%;
   height: 100%;
   object-fit: contain;
 }
 
-.social-document-preview > audio {
-  width: min(600px, 90%);
-}
-
-.social-document-preview > video {
-  width: 100%;
-  max-height: 360px;
-  object-fit: contain;
-}
-
 .social-document-preview > iframe {
   width: 100%;
-  height: 280px;
+  height: 100%;
   border: 0;
 }
 
 .social-document-placeholder {
   display: flex;
-  min-height: 180px;
+  width: 100%;
+  height: 100%;
   flex-direction: column;
   align-items: center;
   justify-content: center;
@@ -76,6 +106,47 @@
 
 .social-document-placeholder > .bi {
   font-size: 2rem;
+}
+
+.social-document-caption {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 2px 0;
+  font-size: 0.875rem;
+}
+
+.social-document-gallery-control {
+  position: absolute;
+  z-index: 2;
+  top: 50%;
+  display: inline-flex;
+  width: 36px;
+  height: 36px;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 50%;
+  background-color: rgb(255 255 255 / 90%);
+  color: #212529;
+  box-shadow: 0 1px 5px rgb(0 0 0 / 30%);
+  transform: translateY(-50%);
+}
+
+.social-document-gallery-control:disabled {
+  display: none;
+}
+
+.social-document-gallery-control[hidden] {
+  display: none;
+}
+
+.social-document-gallery-previous {
+  left: 8px;
+}
+
+.social-document-gallery-next {
+  right: 8px;
 }
 
 .social-tagged-members {

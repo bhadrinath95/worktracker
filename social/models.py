@@ -8,6 +8,12 @@ from django.utils import timezone
 from tracker.models import Document, FileType
 
 
+def _document_preview_kind(url, filetype):
+    if urlsplit(url).path.lower().endswith('.enc'):
+        return 'image'
+    return filetype.name.lower() if filetype else 'other'
+
+
 class Member(models.Model):
     ## 3D Stylized Game Character / 3D Cartoon Avatar.
     name = models.CharField(max_length=150)
@@ -90,7 +96,7 @@ class Post(models.Model):
 
     @property
     def preview_kind(self):
-        return self.filetype.name.lower() if self.filetype else 'other'
+        return _document_preview_kind(self.document_url, self.filetype)
 
     @property
     def document_items(self):
@@ -156,7 +162,7 @@ class PostDocument(models.Model):
 
     @property
     def preview_kind(self):
-        return self.filetype.name.lower() if self.filetype else 'other'
+        return _document_preview_kind(self.url, self.filetype)
 
 
 class Like(models.Model):
