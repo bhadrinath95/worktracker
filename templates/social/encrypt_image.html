@@ -1,9 +1,9 @@
 {% extends 'base.html' %}
 
 {% block content %}
-<h1>Encrypt image for GitHub</h1>
-<p>Upload an image to download an encrypted copy. The image is processed in memory and is not saved in this project.</p>
-<p>After downloading, upload the file to GitHub and use its URL in your post or member image URL. Keep the <code>.enc</code> ending, for example <code>photo.jpg.enc</code>; the app decrypts it when displaying the image.</p>
+<h1>Encrypt media for GitHub</h1>
+<p>Upload an image or video to download an encrypted copy. The file is processed in memory and is not saved in this project.</p>
+<p>After downloading, upload the file to GitHub and use its URL in your post or member image URL. Keep the <code>.enc</code> ending after the original extension, for example <code>photo.jpg.enc</code> or <code>clip.mp4.enc</code>; the app decrypts it when displaying the media. The extension of the uploaded file is used automatically, so you may enter only a filename such as <code>photo</code> or <code>clip</code>.</p>
 <div class="alert alert-warning">
   The same encryption key must remain configured on this server. Set <code>IMAGE_ENCRYPTION_KEY</code> in the external config <code>.env</code> file. Generate a key once with
   <code>python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"</code>

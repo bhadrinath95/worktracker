@@ -7,10 +7,12 @@ from django.utils import timezone
 
 from tracker.models import Document, FileType
 
+from .media import media_kind
+
 
 def _document_preview_kind(url, filetype):
     if urlsplit(url).path.lower().endswith('.enc'):
-        return 'image'
+        return media_kind(url) or 'image'
     return filetype.name.lower() if filetype else 'other'
 
 

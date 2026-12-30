@@ -2,10 +2,12 @@ from django import forms
 from django.core.exceptions import ValidationError
 from django.forms import inlineformset_factory
 
+from .media import media_content_type, media_output_filename
 from .models import Comment, DocumentDraft, Like, Member, Post, PostDocument
 
 
-MAX_ENCRYPTED_IMAGE_SIZE = 20 * 1024 * 1024
+MAX_ENCRYPTED_MEDIA_SIZE = 20 * 1024 * 1024
+MAX_ENCRYPTED_IMAGE_SIZE = MAX_ENCRYPTED_MEDIA_SIZE
 
 
 def image_content_type(data):
@@ -22,28 +24,54 @@ def image_content_type(data):
     return None
 
 
-class EncryptedImageUploadForm(forms.Form):
+class EncryptedMediaUploadForm(forms.Form):
     image = forms.FileField(
-        label='Image',
-        widget=forms.ClearableFileInput(attrs={'class': 'form-control'}),
-        help_text='Choose a JPEG, PNG, GIF, BMP, or WebP image up to 20 MB. It is encrypted in memory and downloaded, not saved here.',
+        label='Image or video',
+        widget=forms.ClearableFileInput(
+            attrs={
+                'class': 'form-control',
+                'accept': '.jpg,.jpeg,.png,.gif,.bmp,.webp,.mp4,.m4v,.webm,.mov,.ogv',
+            },
+        ),
+        help_text='Choose a JPEG, PNG, GIF, BMP, or WebP image, or an MP4, M4V, WebM, MOV, or OGV video up to 20 MB. It is encrypted in memory and downloaded, not saved here.',
     )
     output_filename = forms.CharField(
         label='Download filename',
         max_length=255,
         widget=forms.TextInput(attrs={'class': 'form-control'}),
-        help_text='Enter the filename to use for the encrypted download, including the image extension (for example, img1.png).',
+        help_text='Enter the filename to use for the encrypted download (extension optional). The original uploaded file extension is used.',
     )
 
     def clean_image(self):
         image = self.cleaned_data['image']
-        if image.size > MAX_ENCRYPTED_IMAGE_SIZE:
-            raise ValidationError('The image must be no larger than 20 MB.')
+        if image.size > MAX_ENCRYPTED_MEDIA_SIZE:
+            raise ValidationError('The file must be no larger than 20 MB.')
         header = image.read(12)
         image.seek(0)
-        if not image_content_type(header):
-            raise ValidationError('Choose a valid JPEG, PNG, GIF, BMP, or WebP image.')
+        self.image_header = header
         return image
+
+    def clean(self):
+        cleaned_data = super().clean()
+        filename = cleaned_data.get('output_filename')
+        image = cleaned_data.get('image')
+        if not filename or not image:
+            return cleaned_data
+
+        download_filename = media_output_filename(filename, getattr(image, 'name', ''))
+        content_type = media_content_type(download_filename)
+        if content_type is None:
+            self.add_error(
+                'output_filename',
+                'Use a supported image or video extension: .jpg, .jpeg, .png, .gif, .bmp, .webp, .mp4, .m4v, .webm, .mov, or .ogv.',
+            )
+        elif content_type.startswith('image/'):
+            if image_content_type(getattr(self, 'image_header', b'')) != content_type:
+                self.add_error(
+                    'image',
+                    'Choose an image whose content matches the filename extension.',
+                )
+        return cleaned_data
 
     def clean_output_filename(self):
         filename = self.cleaned_data['output_filename']

@@ -18,21 +18,22 @@ from django.views.decorators.http import require_POST
 from django.views.generic import CreateView, DeleteView, DetailView, ListView, UpdateView
 
 from .forms import (
-    MAX_ENCRYPTED_IMAGE_SIZE,
+    MAX_ENCRYPTED_MEDIA_SIZE,
     CommentForm,
     DocumentDraftForm,
-    EncryptedImageUploadForm,
+    EncryptedMediaUploadForm,
     LikeForm,
     MemberForm,
     PostForm,
     PostDocumentFormSet,
     image_content_type,
 )
+from .media import media_content_type, media_output_filename
 from .models import Comment, DocumentDraft, Like, Member, Post
 
 
 logger = logging.getLogger(__name__)
-MAX_ENCRYPTED_IMAGE_BYTES = MAX_ENCRYPTED_IMAGE_SIZE * 4 // 3 + 1024
+MAX_ENCRYPTED_MEDIA_BYTES = MAX_ENCRYPTED_MEDIA_SIZE * 4 // 3 + 1024
 
 
 def _image_cipher():
@@ -47,7 +48,7 @@ def _image_cipher():
 
 @login_required
 def encrypt_image(request):
-    form = EncryptedImageUploadForm(request.POST or None, request.FILES or None)
+    form = EncryptedMediaUploadForm(request.POST or None, request.FILES or None)
     if request.method == 'POST' and form.is_valid():
         try:
             cipher = _image_cipher()
@@ -55,15 +56,16 @@ def encrypt_image(request):
             logger.exception('Image encryption is unavailable because its key is misconfigured.')
             return HttpResponseServerError('Image encryption is not configured on this server.')
 
-        image = form.cleaned_data['image']
-        image.seek(0)
-        image_bytes = image.read()
-        encrypted_image = cipher.encrypt(image_bytes)
+        media = form.cleaned_data['image']
+        media.seek(0)
+        media_bytes = media.read()
+        encrypted_media = cipher.encrypt(media_bytes)
         filename = form.cleaned_data['output_filename']
-        response = HttpResponse(encrypted_image, content_type='application/octet-stream')
+        download_filename = media_output_filename(filename, getattr(media, 'name', ''))
+        response = HttpResponse(encrypted_media, content_type='application/octet-stream')
         response['Content-Disposition'] = content_disposition_header(
             as_attachment=True,
-            filename=f'{filename}.enc',
+            filename=f'{download_filename}.enc',
         )
         response['Cache-Control'] = 'no-store'
         response['X-Content-Type-Options'] = 'nosniff'
@@ -91,9 +93,10 @@ def _fetch_encrypted_image(url):
         or parsed.username
         or parsed.password
         or not parsed.path.lower().endswith('.enc')
+        or media_content_type(parsed.path) is None
     ):
         return None, HttpResponse(
-            'Only encrypted images on raw.githubusercontent.com are supported.',
+            'Only supported encrypted media on raw.githubusercontent.com is allowed.',
             status=400,
         )
 
@@ -107,35 +110,37 @@ def _fetch_encrypted_image(url):
                     status=502,
                 )
             content_length = remote_response.headers.get('Content-Length')
-            if content_length and int(content_length) > MAX_ENCRYPTED_IMAGE_BYTES:
-                return None, HttpResponse('The encrypted image is too large.', status=413)
-            encrypted = remote_response.read(MAX_ENCRYPTED_IMAGE_BYTES + 1)
+            if content_length and int(content_length) > MAX_ENCRYPTED_MEDIA_BYTES:
+                return None, HttpResponse('The encrypted media is too large.', status=413)
+            encrypted = remote_response.read(MAX_ENCRYPTED_MEDIA_BYTES + 1)
     except (HTTPError, URLError, TimeoutError, ValueError):
-        logger.exception('Unable to fetch an encrypted image from GitHub.')
-        return None, HttpResponse('The encrypted image could not be fetched.', status=502)
+        logger.exception('Unable to fetch encrypted media from GitHub.')
+        return None, HttpResponse('The encrypted media could not be fetched.', status=502)
 
-    if len(encrypted) > MAX_ENCRYPTED_IMAGE_BYTES:
-        return None, HttpResponse('The encrypted image is too large.', status=413)
+    if len(encrypted) > MAX_ENCRYPTED_MEDIA_BYTES:
+        return None, HttpResponse('The encrypted media is too large.', status=413)
     return encrypted, None
 
 
 @login_required
 def decrypt_image(request):
-    encrypted, error_response = _fetch_encrypted_image(request.GET.get('url', ''))
+    url = request.GET.get('url', '')
+    encrypted, error_response = _fetch_encrypted_image(url)
     if error_response is not None:
         return error_response
 
     try:
         plaintext = _image_cipher().decrypt(encrypted)
     except ImproperlyConfigured:
-        logger.exception('Image decryption is unavailable because its key is misconfigured.')
-        return HttpResponseServerError('Image decryption is not configured on this server.')
+        logger.exception('Media decryption is unavailable because its key is misconfigured.')
+        return HttpResponseServerError('Media decryption is not configured on this server.')
     except InvalidToken:
-        return HttpResponse('The file is not a valid encrypted image.', status=422)
+        return HttpResponse('The file is not valid encrypted media.', status=422)
 
-    content_type = image_content_type(plaintext[:12])
-    if content_type is None:
-        return HttpResponse('The decrypted file is not a supported image.', status=422)
+    content_type = media_content_type(url)
+    if content_type.startswith('image/'):
+        if image_content_type(plaintext[:12]) != content_type:
+            return HttpResponse('The decrypted file does not match its image extension.', status=422)
 
     response = HttpResponse(plaintext, content_type=content_type)
     response['Cache-Control'] = 'private, no-store'

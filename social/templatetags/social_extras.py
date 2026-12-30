@@ -4,6 +4,8 @@ from django import template
 from django.urls import reverse
 from django.utils.http import urlencode
 
+from ..media import media_content_type as get_media_content_type
+
 register = template.Library()
 
 
@@ -41,3 +43,8 @@ def github_raw_url(value):
         )
         return f'{reverse("social:decrypt_image")}?{urlencode({"url": raw_url})}'
     return value
+
+
+@register.filter(name='media_content_type')
+def media_content_type(value):
+    return get_media_content_type(str(value)) or ''

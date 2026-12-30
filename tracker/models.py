@@ -4,7 +4,7 @@ from django.utils import timezone
 from datetime import timedelta
 import os
 import re
-from urllib.parse import quote_plus
+from urllib.parse import quote_plus, urlsplit, urlunsplit
 from datetime import datetime
 
 class TaskType(models.Model):
@@ -196,20 +196,54 @@ class Document(models.Model):
             '',
             self.fileurl
         )
-        ext = os.path.splitext(self.fileurl)[1].lower()
-        self.filetype = self.detect_file_type(ext)
+        self.filetype = self.detect_file_type(self.fileurl)
         super().save(*args, **kwargs)
 
     @staticmethod
-    def detect_file_type(extension):
+    def detect_file_type(path):
+        path = urlsplit(str(path)).path.lower()
+        matches = []
         for ft in FileType.objects.all():
-            if extension in ft.get_extensions_list():
-                return ft
+            for extension in ft.get_extensions_list():
+                if path.endswith(extension):
+                    matches.append((len(extension), ft))
+        if matches:
+            return max(matches, key=lambda match: match[0])[1]
         return FileType.objects.filter(name="other").first()
 
+    @property
+    def is_encrypted(self):
+        path = urlsplit(str(self.fileurl)).path.lower()
+        return path.endswith('.enc')
+
     def github_url(self):
-        if self.filetype.name != "other" and not self.is_web_link:
-            return f"https://raw.githubusercontent.com/tenctech10c/Document/main/{self.fileurl}"
+        if self.is_web_link:
+            return self.fileurl
+
+        parsed = urlsplit(str(self.fileurl))
+        if parsed.scheme in ('http', 'https'):
+            if parsed.hostname in ('github.com', 'www.github.com'):
+                path_parts = parsed.path.split('/')
+                if (
+                    len(path_parts) >= 6
+                    and path_parts[1]
+                    and path_parts[2]
+                    and path_parts[3] == 'blob'
+                    and all(path_parts[4:])
+                ):
+                    raw_path = '/' + '/'.join(path_parts[1:3] + path_parts[4:])
+                    return urlunsplit(
+                        ('https', 'raw.githubusercontent.com', raw_path, parsed.query, '')
+                    )
+            if parsed.hostname == 'raw.githubusercontent.com':
+                return urlunsplit(
+                    ('https', parsed.hostname, parsed.path, parsed.query, '')
+                )
+            return self.fileurl
+
+        if self.filetype and self.filetype.name != "other":
+            fileurl = str(self.fileurl).lstrip('/')
+            return f"https://raw.githubusercontent.com/tenctech10c/Document/main/{fileurl}"
         return self.fileurl
 
     def render_preview(self):

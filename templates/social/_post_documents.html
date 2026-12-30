@@ -28,7 +28,7 @@
                   </audio>
                 {% elif document.preview_kind == 'video' %}
                   <video controls>
-                    <source src="{{ document_url }}" type="video/mp4">
+                    <source src="{{ document_url }}" type="{{ document.url|media_content_type }}">
                     Your browser does not support video playback.
                   </video>
                 {% elif document.preview_kind == 'pdf' %}

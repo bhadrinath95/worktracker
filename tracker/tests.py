@@ -169,6 +169,41 @@ class DocumentTests(TestCase):
         self.assertEqual(document.filetype, pdf_type)
         self.assertIn("report.pdf", document.render_preview())
 
+    def test_document_detects_encrypted_image_extension_suffix(self):
+        image_type = FileType.objects.create(
+            name=".jpg.enc,.jpeg.enc,.png.enc,.gif.enc",
+            extensions=".jpg.enc,.jpeg.enc,.png.enc,.gif.enc",
+            preview_html='<img src="/social/images/decrypt/?url={{ github_url }}">',
+        )
+        Document.objects.create(
+            update=self.update,
+            filename="Post15a.jpeg.enc",
+            fileurl="Post15a.jpeg.enc",
+        )
+        document = Document.objects.get(filename="Post15a.jpeg.enc")
+
+        self.assertEqual(document.filetype, image_type)
+        self.assertTrue(document.is_encrypted)
+        self.assertIn("/social/images/decrypt/?url=", document.render_preview())
+
+    def test_document_converts_github_blob_url_to_raw_url(self):
+        video_type = FileType.objects.create(
+            name="encryptvideo",
+            extensions=".mp4.enc",
+            preview_html='<source src="/social/images/decrypt/?url={{ github_url }}" type="video/mp4">',
+        )
+        document = Document.objects.create(
+            update=self.update,
+            filename="testvc.mp4.enc",
+            fileurl="https://github.com/tenctech10c/Document/blob/main/testvc.mp4.enc",
+        )
+
+        self.assertEqual(document.filetype, video_type)
+        self.assertEqual(
+            document.github_url(),
+            "https://raw.githubusercontent.com/tenctech10c/Document/main/testvc.mp4.enc",
+        )
+
     def test_document_save_removes_bidi_control_characters(self):
         document = Document(
             update=self.update,

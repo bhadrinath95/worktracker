@@ -69,7 +69,69 @@ class SocialTests(TestCase):
         )
 
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, 'Choose a valid JPEG, PNG, GIF, BMP, or WebP image.')
+        self.assertContains(response, 'Choose an image whose content matches the filename extension.')
+
+    def test_video_encryption_uses_output_extension_and_encrypts_upload(self):
+        key = Fernet.generate_key()
+        video_bytes = b'video content'
+
+        with override_settings(IMAGE_ENCRYPTION_KEY=key.decode('ascii')):
+            response = self.client.post(
+                reverse('social:encrypt_image'),
+                {
+                    'image': SimpleUploadedFile('clip', video_bytes),
+                    'output_filename': 'clip.webm',
+                },
+            )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn('clip.webm.enc', response['Content-Disposition'])
+        self.assertEqual(Fernet(key).decrypt(response.content), video_bytes)
+
+    def test_image_encryption_uses_original_extension_with_given_filename(self):
+        key = Fernet.generate_key()
+        image_bytes = b'\x89PNG\r\n\x1a\nimage-data'
+
+        with override_settings(IMAGE_ENCRYPTION_KEY=key.decode('ascii')):
+            response = self.client.post(
+                reverse('social:encrypt_image'),
+                {
+                    'image': SimpleUploadedFile('original-name.png', image_bytes),
+                    'output_filename': 'given-name',
+                },
+            )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn('given-name.png.enc', response['Content-Disposition'])
+        self.assertEqual(Fernet(key).decrypt(response.content), image_bytes)
+
+    def test_image_encryption_ignores_supplied_extension_and_uses_original_extension(self):
+        key = Fernet.generate_key()
+        image_bytes = b'\x89PNG\r\n\x1a\nimage-data'
+
+        with override_settings(IMAGE_ENCRYPTION_KEY=key.decode('ascii')):
+            response = self.client.post(
+                reverse('social:encrypt_image'),
+                {
+                    'image': SimpleUploadedFile('original-name.png', image_bytes),
+                    'output_filename': 'given-name.jpg',
+                },
+            )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn('given-name.png.enc', response['Content-Disposition'])
+
+    def test_encryption_rejects_unsupported_output_extensions(self):
+        response = self.client.post(
+            reverse('social:encrypt_image'),
+            {
+                'image': SimpleUploadedFile('video', b'video content'),
+                'output_filename': 'video.avi',
+            },
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Use a supported image or video extension')
 
     def test_image_encryption_endpoints_require_login(self):
         self.client.logout()
@@ -147,6 +209,38 @@ class SocialTests(TestCase):
         self.assertContains(response, f'<img src="{decrypt_url}"')
         self.assertNotContains(response, 'Document preview unavailable')
         self.assertNotContains(response, '>Open</a>')
+
+    def test_encrypted_video_uses_video_preview_and_extension_content_type(self):
+        self.post.document_url = 'https://raw.githubusercontent.com/user/repo/main/clip.webm.enc'
+        self.post.save()
+
+        response = self.client.get(reverse('social:post_list'))
+
+        self.assertEqual(self.post.preview_kind, 'video')
+        self.assertContains(
+            response,
+            '<source src="',
+        )
+        self.assertContains(response, 'type="video/webm">')
+
+    def test_decrypt_encrypted_video_serves_content_type_from_extension(self):
+        video_bytes = b'webm video bytes'
+        key = Fernet.generate_key()
+        remote_response = BytesIO(Fernet(key).encrypt(video_bytes))
+        remote_response.status = 200
+        remote_response.headers = {}
+
+        with patch('social.views.build_opener') as opener_builder:
+            opener_builder.return_value.open.return_value = remote_response
+            with override_settings(IMAGE_ENCRYPTION_KEY=key.decode('ascii')):
+                response = self.client.get(
+                    reverse('social:decrypt_image'),
+                    {'url': 'https://raw.githubusercontent.com/user/repo/main/clip.webm.enc'},
+                )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response['Content-Type'], 'video/webm')
+        self.assertEqual(response.content, video_bytes)
 
     def test_post_detects_file_type_from_url_path(self):
         image_type = FileType.objects.create(
