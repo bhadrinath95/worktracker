@@ -121,6 +121,22 @@ class SocialTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIn('given-name.png.enc', response['Content-Disposition'])
 
+    def test_image_encryption_preserves_dots_in_given_filename(self):
+        key = Fernet.generate_key()
+        image_bytes = b'\x89PNG\r\n\x1a\nimage-data'
+
+        with override_settings(IMAGE_ENCRYPTION_KEY=key.decode('ascii')):
+            response = self.client.post(
+                reverse('social:encrypt_image'),
+                {
+                    'image': SimpleUploadedFile('original-name.png', image_bytes),
+                    'output_filename': 'Post.14a',
+                },
+            )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn('Post.14a.png.enc', response['Content-Disposition'])
+
     def test_encryption_rejects_unsupported_output_extensions(self):
         response = self.client.post(
             reverse('social:encrypt_image'),

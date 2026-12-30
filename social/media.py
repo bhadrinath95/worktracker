@@ -37,7 +37,8 @@ def media_kind(path):
 
 def media_output_filename(output_filename, original_filename):
     base_name, supplied_extension = os.path.splitext(output_filename)
-    if not supplied_extension:
+    supplied_extension = supplied_extension.lower()
+    if supplied_extension not in MEDIA_CONTENT_TYPES:
         base_name = output_filename
 
     original_extension = os.path.splitext(original_filename)[1].lower()
